@@ -1,0 +1,1 @@
+{"background_color": "#04070f", "description": "Assistente Jarvis com voz grave em português", "display": "standalone", "icons": [{"src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}], "lang": "pt-BR", "name": "J.A.R.V.I.S.", "orientation": "portrait", "scope": "./", "short_name": "Jarvis", "start_url": "./index.html", "theme_color": "#04070f"}
