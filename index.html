@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>J.A.R.V.I.S.</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100vh; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 28px; padding: 24px;
+    background: radial-gradient(ellipse at center, #0a1628 0%, #04070f 70%);
+    color: #cfe8ff; font-family: "Segoe UI", system-ui, sans-serif; text-align: center;
+  }
+  h1 { font-size: clamp(28px, 7vw, 52px); letter-spacing: .35em; color: #7fd4ff;
+       text-shadow: 0 0 24px rgba(80,190,255,.8); font-weight: 300; }
+  .reator { position: relative; width: min(62vw, 280px); aspect-ratio: 1; }
+  .anel { position: absolute; inset: 0; border-radius: 50%;
+          border: 3px solid rgba(110,205,255,.55);
+          border-top-color: #bdeaff; border-bottom-color: transparent;
+          animation: girar 9s linear infinite; }
+  .anel.dois { inset: 12%; border-style: dashed; animation-duration: 14s; animation-direction: reverse; }
+  .anel.tres { inset: 24%; animation-duration: 6s; }
+  .nucleo { position: absolute; inset: 36%; border-radius: 50%;
+            background: radial-gradient(circle, #ffffff 0%, #9fe3ff 45%, rgba(60,170,255,.25) 75%, transparent 100%);
+            box-shadow: 0 0 60px 18px rgba(90,195,255,.55);
+            animation: pulsar 2.6s ease-in-out infinite; }
+  body.falando .nucleo { animation-duration: .55s; }
+  @keyframes girar { to { transform: rotate(360deg); } }
+  @keyframes pulsar { 0%,100% { transform: scale(1); } 50% { transform: scale(1.14); } }
+  #status { font-size: 15px; letter-spacing: .18em; text-transform: uppercase; color: #8fd8ff; }
+  #fala { min-height: 3em; max-width: 560px; font-size: clamp(17px, 4.5vw, 22px); line-height: 1.5; }
+  .botoes { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+  button {
+    background: rgba(20,60,110,.45); color: #cfe8ff; cursor: pointer;
+    border: 1px solid rgba(127,212,255,.7); border-radius: 999px;
+    padding: 13px 24px; font-size: 16px; letter-spacing: .04em;
+    box-shadow: 0 0 16px rgba(80,190,255,.25); transition: background .2s;
+  }
+  button:hover, button:active { background: rgba(40,110,190,.6); }
+  .dica { font-size: 13px; color: #6f93b5; max-width: 480px; line-height: 1.6; }
+</style>
+</head>
+<body>
+  <h1>J.A.R.V.I.S.</h1>
+  <div class="reator" aria-hidden="true">
+    <div class="anel"></div><div class="anel dois"></div><div class="anel tres"></div>
+    <div class="nucleo"></div>
+  </div>
+  <div id="status">Sistema online</div>
+  <p id="fala">À sua disposição, Senhor.</p>
+  <div class="botoes">
+    <button id="btn-falar">🎙️ Falar com o Jarvis</button>
+    <button data-cmd="saudacao">Bom dia</button>
+    <button data-cmd="hora">Que horas são?</button>
+    <button data-cmd="data">Que dia é hoje?</button>
+  </div>
+  <p class="dica">Toque em “Falar com o Jarvis” e diga, por exemplo: “bom dia”, “que horas são” ou “que dia é hoje”. A voz usa a voz grave do aparelho.</p>
+
+<script>
+const falaEl = document.getElementById("fala");
+const statusEl = document.getElementById("status");
+
+function vozGrave() {
+  const vozes = speechSynthesis.getVoices();
+  const pt = vozes.filter(v => v.lang && v.lang.toLowerCase().startsWith("pt"));
+  const masculina = pt.find(v => /male|masculin|daniel|felipe|ricardo|antonio|antônio/i.test(v.name));
+  return masculina || pt[0] || vozes[0] || null;
+}
+
+function falar(texto) {
+  falaEl.textContent = texto;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(texto);
+  u.lang = "pt-BR";
+  u.pitch = 0.55;   // voz mais grave
+  u.rate = 0.92;    // ritmo calmo e formal
+  const v = vozGrave();
+  if (v) u.voice = v;
+  u.onstart = () => { document.body.classList.add("falando"); statusEl.textContent = "Falando"; };
+  u.onend = () => { document.body.classList.remove("falando"); statusEl.textContent = "Sistema online"; };
+  speechSynthesis.speak(u);
+}
+
+function saudacao() {
+  const h = new Date().getHours();
+  if (h < 12) return "Bom dia, Senhor. Todos os sistemas operando normalmente.";
+  if (h < 18) return "Boa tarde, Senhor. À sua disposição.";
+  return "Boa noite, Senhor. Espero que o dia tenha sido produtivo.";
+}
+
+function responder(cmd) {
+  const agora = new Date();
+  if (cmd === "saudacao") return falar(saudacao());
+  if (cmd === "hora") {
+    const hora = agora.toLocaleTimeString("pt-BR", { hour: "numeric", minute: "2-digit" });
+    return falar("São " + hora + ", Senhor.");
+  }
+  if (cmd === "data") {
+    const data = agora.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+    return falar("Hoje é " + data + ", Senhor.");
+  }
+  falar("Certamente, Senhor. Ainda estou aprendendo esse comando.");
+}
+
+document.querySelectorAll("[data-cmd]").forEach(b =>
+  b.addEventListener("click", () => responder(b.dataset.cmd)));
+
+document.getElementById("btn-falar").addEventListener("click", () => {
+  const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!Rec) return falar("Senhor, este navegador não escuta comandos de voz. Use os botões abaixo.");
+  const rec = new Rec();
+  rec.lang = "pt-BR";
+  statusEl.textContent = "Ouvindo...";
+  rec.onresult = e => {
+    const dito = e.results[0][0].transcript.toLowerCase();
+    if (/bom dia|boa tarde|boa noite|olá|oi/.test(dito)) responder("saudacao");
+    else if (/hora/.test(dito)) responder("hora");
+    else if (/dia|data|hoje/.test(dito)) responder("data");
+    else falar("Ouvi: " + dito + ". Ainda não sei executar isso, Senhor.");
+  };
+  rec.onerror = () => { statusEl.textContent = "Sistema online"; };
+  rec.start();
+});
+
+if ("speechSynthesis" in window) speechSynthesis.getVoices();
+</script>
+</body>
+</html>
