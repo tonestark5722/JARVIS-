@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>J.A.R.V.I.S.</title>
 <link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
 <meta name="theme-color" content="#04070f">
 <link rel="icon" href="icon.svg">
 <link rel="apple-touch-icon" href="icon.svg">
@@ -13,17 +16,17 @@
   body {
     height: 100dvh; display: flex; flex-direction: column; align-items: center;
     gap: 6px; padding: 10px 10px 0; overflow: hidden;
-    background: #000; color: #f5e6c8; font-family: "Segoe UI", system-ui, sans-serif; text-align: center;
+    background: radial-gradient(ellipse at 50% 38%, #09263b 0%, #030914 55%, #01040a 100%);
+    color: #e7f8ff; font-family: Rajdhani, "Segoe UI", system-ui, sans-serif; text-align: center;
   }
-  h1 { font-size: 19px; letter-spacing: .4em; color: #ffd97a; text-shadow: 0 0 10px rgba(255,180,60,.5); font-weight: 300; }
-       text-shadow: 0 0 10px rgba(80,190,255,.55); font-weight: 300; }
+  h1 { font-family: Orbitron, "Segoe UI", system-ui, sans-serif; font-size: 19px; letter-spacing: .4em; color: #ffd97a; text-shadow: 0 0 10px rgba(255,180,60,.5), 0 0 22px rgba(0,217,255,.35); font-weight: 500; }
   .reator { position: relative; flex: 1 1 auto; min-height: 0; width: min(96vw, 640px); display:flex; align-items:center; justify-content:center; }
   #reator-glifos { width: min(96vw, 88dvh, 640px); aspect-ratio: 1; display: block; }
-  #fala { min-height:1.6em; max-width:560px; font-size:15px; line-height:1.4; color:#fde68a; }
+  #fala { min-height:1.6em; max-width:560px; font-size:17px; font-weight:500; line-height:1.35; color:#fde68a; }
   .botoes { display:flex; flex-wrap:nowrap; gap:8px; justify-content:flex-start; max-width:100vw; overflow-x:auto; padding:2px 4px 6px; scrollbar-width:none; } .botoes::-webkit-scrollbar{display:none}
-  button { flex:0 0 auto; background:rgba(60,40,5,.55); color:#fde68a; cursor:pointer;
-    border:1px solid rgba(255,200,90,.55); border-radius:999px; padding:8px 14px; font-size:13px; }
-  button:hover, button:active { background: rgba(120,80,10,.65); }
+  button { flex:0 0 auto; background:rgba(5,25,43,.72); color:#c9f2ff; cursor:pointer; font-family:inherit; font-weight:600;
+    border:1px solid rgba(0,217,255,.4); border-radius:999px; padding:8px 14px; font-size:15px; backdrop-filter: blur(8px); }
+  button:hover, button:active { background: rgba(10,60,90,.8); border-color: rgba(255,200,90,.7); color:#fff7d6; }
 
   #particulas { display:none; }
   body > * { position: relative; z-index: 1; }
@@ -37,9 +40,10 @@
   #fala .palavra { padding: 0 3px; border-radius: 6px; transition: background .15s; }
   #fala .palavra.ativa { background: #ff2e88; color: #fff; }
   /* Abertura: so o relogio de glifos; principal libera depois da montagem */
-  body.intro h1, body.intro #fala, body.intro .botoes { display: none !important; }
+  body.intro { background:#000; }
+  body.intro h1, body.intro #fala, body.intro .botoes, body.intro #widgets { display: none !important; }
   body.principal .reator { flex: 1 1 auto; }
-  body.principal #reator-glifos { width: min(96vw, 68dvh, 600px); }
+  body.principal #reator-glifos { width: min(94vw, 50dvh, 560px); }
   .botoes { justify-content:center; flex-wrap:wrap; overflow:visible; }
   #mais-botoes { display:none; flex-wrap:wrap; gap:8px; justify-content:center; max-width:min(94vw,560px); padding:2px 4px 8px; }
   #mais-botoes.aberto { display:flex; }
@@ -56,13 +60,43 @@
     color: #fff7d6; border-color: #ffd97a; box-shadow: 0 0 18px rgba(255,190,70,.45); }
   body.intro #btn-modo-aberto { display: none !important; }
   @keyframes pulso-escuta { 0%,100% { transform: scale(1); } 50% { transform: scale(1.025); } }
+  /* Reator reagindo por estado */
+  body.ouvindo #reator-glifos { filter: drop-shadow(0 0 16px rgba(0,217,255,.45)) drop-shadow(0 0 8px rgba(255,200,90,.35)); }
+  body.aguardando #reator-glifos { filter: drop-shadow(0 0 30px rgba(255,210,110,.85)) drop-shadow(0 0 18px rgba(0,217,255,.5)); }
+  body.falando #reator-glifos { filter: drop-shadow(0 0 26px rgba(0,217,255,.65)) drop-shadow(0 0 14px rgba(255,190,70,.55)); animation: pulso-fala .55s ease-in-out infinite; }
+  @keyframes pulso-fala { 0%,100% { transform: scale(1); } 50% { transform: scale(1.018); } }
+  /* Widgets discretos */
+  #widgets { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; width:min(94vw,560px); animation:surgir .6s ease; }
+  .widget { background:rgba(5,25,43,.72); border:1px solid rgba(0,217,255,.28); border-radius:14px;
+    padding:7px 6px 6px; backdrop-filter:blur(10px); box-shadow:0 0 14px rgba(0,217,255,.08), inset 0 0 12px rgba(0,217,255,.03); min-width:0; }
+  .widget .rotulo { font-size:11px; letter-spacing:.18em; text-transform:uppercase; color:#58eaff; font-weight:600; }
+  .widget .valor { font-family:Orbitron, Rajdhani, sans-serif; font-size:16px; color:#fff7d6; line-height:1.25; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .widget .detalhe { font-size:12.5px; color:#9fc6d8; line-height:1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  /* Modos */
+  body.modo-stark { background: radial-gradient(ellipse at 50% 36%, #0d3a5c 0%, #04101f 55%, #01040a 100%); }
+  body.modo-stark h1 { color:#ffe9a8; text-shadow:0 0 14px rgba(255,190,70,.8), 0 0 30px rgba(0,217,255,.6); }
+  body.modo-stark #reator-glifos { filter: drop-shadow(0 0 22px rgba(255,200,90,.55)) drop-shadow(0 0 16px rgba(0,217,255,.45)); }
+  body.modo-stark #particulas { display:block; position:fixed; inset:0; width:100%; height:100%; opacity:.45; pointer-events:none; z-index:0; }
+  body.modo-assistente #widgets { width:min(96vw,600px); }
+  body.modo-assistente .widget { padding:10px 6px 8px; border-color:rgba(255,200,90,.45); }
+  body.modo-assistente #btn-briefing { border-color:#ffd97a; color:#fff7d6; box-shadow:0 0 14px rgba(255,190,70,.4); }
+  /* Modo noturno: escurece e reduz o brilho visual */
+  body.noturno { background:#000; }
+  body.noturno > * { filter:brightness(.55) saturate(.75); }
+  body.noturno #reator-glifos { filter:brightness(.6); }
 </style>
 </head>
 <body class="intro">
   <canvas id="particulas"></canvas>
   <h1>J.A.R.V.I.S.</h1>
-  <div class="reator"><canvas id="reator-glifos" aria-label="Reator do Jarvis feito de caracteres luminosos"></canvas></div></div>
+  <div class="reator"><canvas id="reator-glifos" aria-label="Reator do Jarvis feito de caracteres luminosos"></canvas></div>
   <div id="cartao"><h2 id="cartao-titulo"></h2><p id="cartao-texto"></p></div>
+  <div id="widgets" aria-label="Painel de informações">
+    <div class="widget"><div class="rotulo">Hora</div><div class="valor" id="w-hora">--:--</div><div class="detalhe" id="w-data">—</div></div>
+    <div class="widget"><div class="rotulo">Bateria</div><div class="valor" id="w-bateria">—</div><div class="detalhe" id="w-bateria-det">celular</div></div>
+    <div class="widget"><div class="rotulo">Clima</div><div class="valor" id="w-clima">—</div><div class="detalhe">Araguaína</div></div>
+    <div class="widget"><div class="rotulo">Sistema</div><div class="valor" id="w-sistema">Online</div><div class="detalhe" id="w-modo">modo normal</div></div>
+  </div>
   <p id="fala">À sua disposição, Senhor.</p>
   <button id="btn-modo-aberto" aria-pressed="false">⚪ Manter aberto e escutando: DESLIGADO</button>
   <div class="botoes">
@@ -74,6 +108,8 @@
     <button data-cmd="saudacao">Bom dia</button>
     <button data-cmd="hora">Que horas são?</button>
     <button data-cmd="data">Que dia é hoje?</button>
+    <button id="btn-modo">Modo: normal</button>
+    <button id="btn-noturno">🌙 Modo noturno</button>
     <button id="btn-instalar" hidden>📲 Instalar aplicativo</button>
     <button onclick="testarVoz(0.88,0.96,'voz natural')">Voz 1 · natural</button>
     <button onclick="testarVoz(0.75,0.93,'voz grave')">Voz 2 · grave</button>
@@ -146,6 +182,115 @@ function responder(cmd) {
 
 document.querySelectorAll("[data-cmd]").forEach(b =>
   b.addEventListener("click", () => responder(b.dataset.cmd)));
+
+// --- Frases variadas por categoria (sem repetir a mesma em sequencia) ---
+const FRASES = {
+  saudacao: ["O que deseja, Senhor?", "Às suas ordens, Senhor.", "Pronto para servi-lo, Senhor. O que deseja?",
+             "Sistema disponível, Senhor. Como posso ajudar?", "Diga, Senhor. Estou escutando."],
+  confirmacao: ["Imediatamente, Senhor.", "Certamente, Senhor.", "Como desejar, Senhor.", "Executando agora, Senhor.", "À sua disposição, Senhor."],
+  humor: ["Uma escolha interessante, Senhor. Não que eu esteja questionando.",
+          "Naturalmente, Senhor. Eu já esperava por isso.",
+          "Tentarei não demonstrar surpresa, Senhor."],
+  erro: ["Perdão, Senhor, ainda não sei fazer isso. Posso falar o clima, o dólar, as notícias, contar uma curiosidade ou abrir um canal. O que deseja?",
+         "Peço desculpas, Senhor. Encontrei uma pequena inconsistência nesse comando. Tente clima, dólar, notícias ou curiosidade.",
+         "Esse comando ainda não consta nos meus sistemas, Senhor. Posso ajudar com briefing, canais, bateria ou uma pesquisa."]
+};
+const FRASES_FORMAIS = { // modo Stark: mais formal
+  saudacao: ["Às suas ordens, Senhor. Aguardando instruções.", "Sistemas prontos, Senhor. Como posso servi-lo?"],
+  confirmacao: ["Imediatamente, Senhor.", "Como ordenar, Senhor.", "Providenciando, Senhor."],
+  humor: ["Uma decisão ousada, Senhor. Registrada sem questionamentos."],
+  erro: FRASES.erro
+};
+let ultimaFraseCat = {};
+function frase(cat) {
+  const fonte = (typeof modoAtual !== "undefined" && modoAtual === "stark") ? FRASES_FORMAIS : FRASES;
+  const lista = fonte[cat] || FRASES[cat];
+  let i;
+  do { i = Math.floor(Math.random() * lista.length); } while (lista.length > 1 && i === ultimaFraseCat[cat]);
+  ultimaFraseCat[cat] = i;
+  return lista[i];
+}
+
+// --- Modos: normal / assistente / Stark ---
+let modoAtual = "normal";
+try { modoAtual = localStorage.getItem("jarvis-modo") || "normal"; } catch (e) {}
+if (!["normal","assistente","stark"].includes(modoAtual)) modoAtual = "normal";
+function aplicarModo(m, anunciar) {
+  modoAtual = m;
+  try { localStorage.setItem("jarvis-modo", m); } catch (e) {}
+  document.body.classList.toggle("modo-stark", m === "stark");
+  document.body.classList.toggle("modo-assistente", m === "assistente");
+  const btn = document.getElementById("btn-modo");
+  if (btn) btn.textContent = "Modo: " + m;
+  const wm = document.getElementById("w-modo");
+  if (wm) wm.textContent = "modo " + m;
+  if (anunciar) falar(m === "stark" ? "Modo Stark ativado, Senhor. Sistemas em potência máxima."
+    : m === "assistente" ? "Modo assistente ativado, Senhor. Briefing e painel em destaque."
+    : "Modo normal ativado, Senhor.");
+}
+document.getElementById("btn-modo").addEventListener("click", () => {
+  const ordem = ["normal", "assistente", "stark"];
+  aplicarModo(ordem[(ordem.indexOf(modoAtual) + 1) % 3], true);
+});
+// Modo noturno (botao + voz), preferencia salva
+let noturno = false;
+try { noturno = localStorage.getItem("jarvis-noturno") === "1"; } catch (e) {}
+function aplicarNoturno(v, anunciar) {
+  noturno = v;
+  try { localStorage.setItem("jarvis-noturno", v ? "1" : "0"); } catch (e) {}
+  document.body.classList.toggle("noturno", v);
+  if (anunciar) falar(v ? "Modo noturno ativado, Senhor. Brilho reduzido." : "Modo noturno desativado, Senhor.");
+}
+document.getElementById("btn-noturno").addEventListener("click", () => aplicarNoturno(!noturno, true));
+aplicarModo(modoAtual, false);
+aplicarNoturno(noturno, false);
+
+// --- Widgets: relogio/data, bateria, clima, estado do sistema ---
+function atualizarRelogioWidget() {
+  const agora = new Date();
+  const h = document.getElementById("w-hora"), d = document.getElementById("w-data");
+  if (h) h.textContent = agora.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  if (d) d.textContent = agora.toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "short" }).replace(/\./g, "");
+  const sis = document.getElementById("w-sistema");
+  if (sis) sis.textContent = document.body.classList.contains("falando") ? "Falando"
+    : document.body.classList.contains("aguardando") ? "Aguardando"
+    : document.body.classList.contains("ouvindo") ? "Escutando" : "Online";
+}
+atualizarRelogioWidget();
+setInterval(atualizarRelogioWidget, 1000);
+let bateriaAtual = null;
+async function ligarWidgetBateria() {
+  const el = document.getElementById("w-bateria"), det = document.getElementById("w-bateria-det");
+  if (!navigator.getBattery) { if (el) el.textContent = "—"; if (det) det.textContent = "sem leitura"; return; }
+  try {
+    bateriaAtual = await navigator.getBattery();
+    const mostrar = () => {
+      if (el) el.textContent = Math.round(bateriaAtual.level * 100) + "%";
+      if (det) det.textContent = bateriaAtual.charging ? "carregando" : "na bateria";
+    };
+    mostrar();
+    bateriaAtual.addEventListener("levelchange", mostrar);
+    bateriaAtual.addEventListener("chargingchange", mostrar);
+  } catch (e) { if (det) det.textContent = "sem leitura"; }
+}
+ligarWidgetBateria();
+async function atualizarWidgetClima() {
+  const el = document.getElementById("w-clima");
+  try {
+    const r = await fetch("https://api.open-meteo.com/v1/forecast?latitude=-7.19&longitude=-48.21&current=temperature_2m&timezone=America%2FSao_Paulo");
+    const d = await r.json();
+    if (el) el.textContent = Math.round(d.current.temperature_2m) + "°C";
+  } catch (e) { if (el) el.textContent = "—"; }
+}
+document.addEventListener("jarvis-abertura-pronta", atualizarWidgetClima);
+setInterval(atualizarWidgetClima, 30 * 60 * 1000);
+async function falarBateria() {
+  if (!bateriaAtual && navigator.getBattery) { try { bateriaAtual = await navigator.getBattery(); } catch (e) {} }
+  if (!bateriaAtual) return falar("Este navegador não me deixa ler a bateria, Senhor.");
+  const pct = Math.round(bateriaAtual.level * 100);
+  falar("A bateria está em " + pct + "%" + (bateriaAtual.charging ? " e carregando" : "") + ", Senhor." +
+        (pct <= 20 && !bateriaAtual.charging ? " Recomendo colocar para carregar." : ""));
+}
 
 // --- Escuta continua "oi Jarvis" (estilo OK Google, com o app aberto) ---
 const CURIOSIDADES = [
@@ -236,7 +381,26 @@ function abrirSite(url, nome) {
 }
 function executarComando(dito) {
   const t = normalizar(dito);
-  if (/para de escutar|desliga a escuta|dorme|silencio/.test(t)) {
+  if (/ate logo|tchau|boa noite jarvis,? ate|despedida/.test(t) && /ate logo|tchau/.test(t)) {
+    escutaDesejada = false; pararReconhecimento(); marcarAguardando(false);
+    if (typeof desligarModoAberto === "function") desligarModoAberto();
+    return falar("Até logo, Senhor. Estarei aqui quando chamar.");
+  }
+  if (/relatorio completo|relatorio geral/.test(t)) return briefing(true);
+  if (/bateria|carga do celular/.test(t)) return falarBateria();
+  const busca = t.match(/(?:pesquise|pesquisa|procure|busque|busca)(?: por| sobre)? (.+)/);
+  if (busca && busca[1].trim().length > 1) {
+    const termo = busca[1].trim();
+    falar(frase("confirmacao") + " Pesquisando " + termo + ".");
+    setTimeout(() => window.open("https://www.google.com/search?q=" + encodeURIComponent(termo), "_blank"), 700);
+    return;
+  }
+  if (/modo noturno|escurece|diminui o brilho/.test(t) && !/desativa|desliga|tira|sai/.test(t)) return aplicarNoturno(true, true);
+  if (/(desativa|desliga|tira|sai d[oe]) modo noturno|modo dia|volta o brilho/.test(t)) return aplicarNoturno(false, true);
+  if (/modo stark/.test(t)) return aplicarModo("stark", true);
+  if (/modo assistente/.test(t)) return aplicarModo("assistente", true);
+  if (/modo normal|modo padrao/.test(t)) return aplicarModo("normal", true);
+  if (/para de escutar|desliga a escuta|dorme|silencio|entre em repouso|fique em silencio|repouso/.test(t)) {
     escutaDesejada = false; pararReconhecimento();
     try { localStorage.removeItem("jarvis-mic-ok"); } catch (e) {}
     if (typeof desligarModoAberto === "function") desligarModoAberto();
@@ -289,16 +453,16 @@ function executarComando(dito) {
   if (/quem e voce|seu nome|quem e o jarvis/.test(t))
     return falar("Eu sou o J.A.R.V.I.S., Senhor, o seu assistente pessoal. Cuido dos canais, do briefing e do que o Senhor mandar.");
   if (/o que voce sabe fazer|o que voce faz|capacidade|suas funcoes|ajuda|comandos/.test(t))
-    return falar("Posso fazer o briefing do dia, falar o clima, o dólar e as notícias, contar curiosidade e piada, falar dos canais e abrir o YouTube, o WhatsApp e o Google, Senhor. É só pedir.");
+    return falar("Posso fazer o briefing e o relatório completo, falar o clima, o dólar, as notícias e a bateria, pesquisar no Google, ativar o modo noturno e os modos normal, assistente e Stark, contar curiosidade e piada, falar dos canais e abrir o YouTube, o WhatsApp e o Google, Senhor. É só pedir.");
   if (/youtube/.test(t)) return abrirSite("https://www.youtube.com", "o YouTube");
   if (/whatsapp|zap/.test(t)) return abrirSite("https://web.whatsapp.com", "o WhatsApp");
   if (/google|pesquisa|busca/.test(t)) return abrirSite("https://www.google.com", "o Google");
   if (/bom dia|boa tarde|boa noite/.test(t)) return responder("saudacao");
   if (/hora|horas/.test(t)) return responder("hora");
   if (/que dia|data|hoje e/.test(t)) return responder("data");
-  if (/obrigado|valeu/.test(t)) return falar("À sua disposição, Senhor.");
+  if (/obrigado|valeu/.test(t)) return falar(Math.random() < 0.35 ? frase("humor") : frase("confirmacao"));
   if (/^(oi|ola|eae|opa)[.! ]*$/.test(t.trim())) return falar("Olá, Senhor. O que deseja?");
-  falar("Perdão, Senhor, ainda não sei fazer isso. Posso falar o clima, o dólar, as notícias, contar uma curiosidade ou abrir um canal. O que deseja?");
+  falar(frase("erro"));
 }
 
 const RecVoz = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -354,7 +518,7 @@ function iniciarEscuta(pedidoDoSenhor) {
             const resto = dito.slice(m.index + m[0].length).replace(/^[\s,.:;!?-]+/, "").trim();
             if (resto.length <= 2 && Date.now() - acordaInterinoEm > 4000) {
               acordaInterinoEm = Date.now();
-              marcarAguardando(true); falar("O que deseja, Senhor?");
+              marcarAguardando(true); falar(frase("saudacao"));
             }
           }
           continue;
@@ -362,7 +526,7 @@ function iniciarEscuta(pedidoDoSenhor) {
         if (m) {
           const resto = dito.slice(m.index + m[0].length).replace(/^[\s,.:;!?-]+/, "").trim();
           if (resto.length > 2) { marcarAguardando(false); executarComando(resto); }
-          else if (Date.now() - acordaInterinoEm > 4000) { marcarAguardando(true); falar("O que deseja, Senhor?"); }
+          else if (Date.now() - acordaInterinoEm > 4000) { marcarAguardando(true); falar(frase("saudacao")); }
           // final repetindo o acorda interino: ignora, ja respondeu
         } else if (aguardandoComando) {
           marcarAguardando(false);
@@ -505,7 +669,7 @@ document.getElementById("btn-falar").addEventListener("click", () => {
   permissaoNegada = false;
   marcarAguardando(true);
   iniciarEscuta(true);
-  falar("O que deseja, Senhor?");
+  falar(frase("saudacao"));
 });
 
 if ("speechSynthesis" in window) speechSynthesis.getVoices();
@@ -645,12 +809,22 @@ function falarAsync(texto) {
   });
 }
 
-async function briefing() {
+async function briefing(completo) {
   briefingAtivo = true; setFuncao("briefing"); if (window.__escutaPausar) window.__escutaPausar();
   const h = new Date().getHours();
   const saud = h < 12 ? "Bom dia" : (h < 18 ? "Boa tarde" : "Boa noite");
   mostrarCartao("Briefing", "Preparando o seu resumo, Senhor...");
   await falarAsync(saud + ", Senhor. O universo não parou enquanto o Senhor dormia. Permita-me o briefing.");
+  if (completo) {
+    const agora = new Date();
+    const hora = agora.toLocaleTimeString("pt-BR", { hour: "numeric", minute: "2-digit" });
+    const data = agora.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
+    let bat = "";
+    if (!bateriaAtual && navigator.getBattery) { try { bateriaAtual = await navigator.getBattery(); } catch (e) {} }
+    if (bateriaAtual) bat = " Bateria em " + Math.round(bateriaAtual.level * 100) + "%" + (bateriaAtual.charging ? ", carregando" : "") + ".";
+    mostrarCartao("Relatório", "São " + hora + ", " + data + "." + bat);
+    await falarAsync("São " + hora + ", " + data + "." + bat);
+  }
 
   // Clima (Araguaína) via Open-Meteo, sem chave
   try {
@@ -698,7 +872,7 @@ async function briefing() {
   briefingAtivo = false; setFuncao("idle");
   if (window.__escutaRetomar) window.__escutaRetomar();
 }
-document.getElementById("btn-briefing").addEventListener("click", briefing);
+document.getElementById("btn-briefing").addEventListener("click", () => briefing(false));
 
 
 // --- Orbe de partículas (design dos templates) ---
@@ -840,6 +1014,7 @@ document.getElementById("btn-briefing").addEventListener("click", briefing);
     const dt = Math.min(0.05, (agora - ultimo) / 1000 || 0.033);
     ultimo = agora;
     const falando = document.body.classList.contains("falando");
+    const aguardando = document.body.classList.contains("aguardando");
     let prog = (agora - inicio) / DUR;
     if (prog >= 1 && !aberturaFeita) {
       aberturaFeita = true;
@@ -857,7 +1032,7 @@ document.getElementById("btn-briefing").addEventListener("click", briefing);
     };
     const orbita = Math.sin(agora / 5200) * (1 - suave((prog - 0.55) / 0.3)) ; // camera orbita e endireita
     const squashY = 1 - Math.abs(orbita) * 0.22, squashX = 1 - Math.abs(Math.cos(agora / 5200)) * 0.05 * (1 - prog);
-    const pulso = 1 + Math.sin(agora / (falando ? 140 : 700)) * (falando ? 0.03 : 0.008);
+    const pulso = 1 + Math.sin(agora / (falando ? 140 : aguardando ? 260 : 700)) * (falando ? 0.03 : aguardando ? 0.02 : 0.008);
     ctx.clearRect(0, 0, W, W);
     const cx = W / 2, cy = W / 2, escala = W / 380;
     let visiveis = 0;
