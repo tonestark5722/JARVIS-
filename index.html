@@ -41,6 +41,10 @@
   body.principal .reator { flex: 1 1 auto; }
   body.principal #reator-glifos { width: min(94vw, 62dvh, 560px); }
   .botoes, #fala, h1 { animation: surgir .6s ease; }
+  /* Escuta "oi Jarvis": sinal discreto no relogio, sem texto de microfone */
+  body.ouvindo #reator-glifos { filter: drop-shadow(0 0 14px rgba(255,200,90,.35)); }
+  body.aguardando #reator-glifos { filter: drop-shadow(0 0 26px rgba(255,210,110,.75)); animation: pulso-escuta 1.1s ease-in-out infinite; }
+  @keyframes pulso-escuta { 0%,100% { transform: scale(1); } 50% { transform: scale(1.025); } }
 </style>
 </head>
 <body class="intro">
@@ -84,6 +88,7 @@ function testarVoz(pitch, rate, nome) {
 }
 
 function falar(texto) {
+  if (window.__escutaPausar) window.__escutaPausar();
   setFuncao("speak");
   legendaKaraoke(texto, Math.max(1400, texto.split(" ").length * 430));
   speechSynthesis.cancel();
@@ -94,7 +99,7 @@ function falar(texto) {
   const v = vozGrave();
   if (v) u.voice = v;
   u.onstart = () => { document.body.classList.add("falando"); };
-  u.onend = () => { document.body.classList.remove("falando"); if(!briefingAtivo) setFuncao("idle"); };
+  u.onend = u.onerror = () => { document.body.classList.remove("falando"); if(!briefingAtivo) setFuncao("idle"); if (window.__escutaRetomar) window.__escutaRetomar(); };
   speechSynthesis.speak(u);
 }
 
@@ -126,22 +131,143 @@ function responder(cmd) {
 document.querySelectorAll("[data-cmd]").forEach(b =>
   b.addEventListener("click", () => responder(b.dataset.cmd)));
 
+// --- Escuta continua "oi Jarvis" (estilo OK Google, com o app aberto) ---
+function executarComando(dito) {
+  const t = dito.toLowerCase();
+  if (/para de escutar|desliga a escuta|dorme|silencio|silêncio/.test(t)) {
+    escutaDesejada = false; pararReconhecimento();
+    try { localStorage.removeItem("jarvis-mic-ok"); } catch (e) {}
+    return falar("Escuta desligada, Senhor. Toque em Falar com o Jarvis quando quiser reativar.");
+  }
+  if (/briefing|resumo|acorda/.test(t)) return briefing();
+  if (/capacidade|o que voce faz|o que você faz/.test(t)) return falarGravado("capacidade", "Senhor, analiso dados, automatizo tarefas, monitoro os seus canais e coordeno várias operações ao mesmo tempo. A maioria dos sistemas apenas responde comandos, Senhor. Eu antecipo os cenários.");
+  if (/bom dia|boa tarde|boa noite/.test(t)) return responder("saudacao");
+  if (/hora/.test(t)) return responder("hora");
+  if (/dia|data|hoje/.test(t)) return responder("data");
+  if (/obrigado|valeu/.test(t)) return falar("À sua disposição, Senhor.");
+  if (/^(oi|ola|olá|eae|opa)[.! ]*$/.test(t.trim())) return falar("Olá, Senhor. O que deseja?");
+  falar("Ouvi: " + dito + ". Ainda não sei executar isso, Senhor.");
+}
+
+const RecVoz = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, recRodando = false, escutaDesejada = false, aguardandoComando = false;
+let pausadaPorFala = false, permissaoNegada = false, reinicioTimer = null, aguardandoTimer = null;
+const ACORDA = /\b(?:oi|ei|ok|ola|olá)?\s*(jarvis|jards|jarves|jervis|ja\s*vis|jar\s*vis|charvis)\b/;
+
+function normalizar(t) {
+  return t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+}
+function marcarAguardando(v) {
+  aguardandoComando = v;
+  document.body.classList.toggle("aguardando", v);
+  clearTimeout(aguardandoTimer);
+  if (v) aguardandoTimer = setTimeout(() => marcarAguardando(false), 14000);
+}
+function pararReconhecimento() {
+  clearTimeout(reinicioTimer);
+  if (rec && recRodando) { try { rec.abort(); } catch (e) {} }
+  recRodando = false;
+  document.body.classList.remove("ouvindo");
+}
+function agendarReinicio(ms) {
+  clearTimeout(reinicioTimer);
+  reinicioTimer = setTimeout(() => iniciarEscuta(false), ms || 700);
+}
+function iniciarEscuta(pedidoDoSenhor) {
+  if (!RecVoz || recRodando || pausadaPorFala || briefingAtivo) return;
+  if (document.hidden || document.body.classList.contains("intro")) return;
+  if (permissaoNegada && !pedidoDoSenhor) return;
+  escutaDesejada = true;
+  if (!rec) {
+    rec = new RecVoz();
+    rec.lang = "pt-BR";
+    rec.continuous = true;
+    rec.interimResults = true;
+    rec.maxAlternatives = 1;
+    rec.onstart = () => {
+      recRodando = true; permissaoNegada = false;
+      document.body.classList.add("ouvindo");
+      try { localStorage.setItem("jarvis-mic-ok", "1"); } catch (e) {}
+    };
+    rec.onresult = e => {
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        if (!e.results[i].isFinal) continue; // so frase fechada: sem duplicar
+        const bruto = e.results[i][0].transcript.trim();
+        const dito = normalizar(bruto);
+        if (!dito) continue;
+        const m = dito.match(ACORDA);
+        if (m) {
+          const resto = dito.slice(m.index + m[0].length).replace(/^[\s,.:;!?-]+/, "").trim();
+          if (resto.length > 2) { marcarAguardando(false); executarComando(resto); }
+          else { marcarAguardando(true); falar("O que deseja, Senhor?"); }
+        } else if (aguardandoComando) {
+          marcarAguardando(false);
+          executarComando(dito);
+        }
+        // sem "Jarvis" e sem estar aguardando: ignora a conversa ao redor
+      }
+    };
+    rec.onerror = e => {
+      recRodando = false;
+      document.body.classList.remove("ouvindo");
+      if (e.error === "not-allowed" || e.error === "service-not-allowed") {
+        permissaoNegada = true; escutaDesejada = false;
+        try { localStorage.removeItem("jarvis-mic-ok"); } catch (err) {}
+        return; // sem permissao: so volta no proximo toque do senhor
+      }
+      if (escutaDesejada && !pausadaPorFala) agendarReinicio(e.error === "network" ? 2500 : 900);
+    };
+    rec.onend = () => {
+      recRodando = false;
+      document.body.classList.remove("ouvindo");
+      if (escutaDesejada && !pausadaPorFala && !permissaoNegada) agendarReinicio(600);
+    };
+  }
+  try { rec.start(); } catch (e) { /* ja iniciando */ }
+}
+// Enquanto o Jarvis fala, a escuta pausa para nao ouvir a propria voz
+window.__escutaPausar = function () {
+  if (!escutaDesejada && !recRodando) return;
+  pausadaPorFala = true;
+  pararReconhecimento();
+};
+window.__escutaRetomar = function () {
+  pausadaPorFala = false;
+  if (escutaDesejada && !briefingAtivo) agendarReinicio(800);
+};
+// Depois da abertura: escuta comeca sozinha se a permissao ja foi dada antes
+async function tentarEscutaAutomatica() {
+  if (!RecVoz) return;
+  let jaPermitido = false;
+  try { jaPermitido = localStorage.getItem("jarvis-mic-ok") === "1"; } catch (e) {}
+  if (!jaPermitido && navigator.permissions && navigator.permissions.query) {
+    try {
+      const st = await navigator.permissions.query({ name: "microphone" });
+      jaPermitido = st.state === "granted";
+    } catch (e) {}
+  }
+  if (jaPermitido) iniciarEscuta(false);
+  // sem permissao ainda: o primeiro toque em qualquer lugar pede uma vez
+}
+document.addEventListener("jarvis-abertura-pronta", tentarEscutaAutomatica);
+document.addEventListener("jarvis-abertura-iniciou", () => { pararReconhecimento(); marcarAguardando(false); });
+let primeiroToque = true;
+document.addEventListener("pointerdown", () => {
+  if (!primeiroToque) return;
+  primeiroToque = false;
+  if (!document.body.classList.contains("intro") && !recRodando) iniciarEscuta(true);
+}, { passive: true });
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) pararReconhecimento();
+  else if (escutaDesejada) agendarReinicio(900);
+});
+
 document.getElementById("btn-falar").addEventListener("click", () => {
-  const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!Rec) return falar("Senhor, este navegador não escuta comandos de voz. Use os botões abaixo.");
-  const rec = new Rec();
-  rec.lang = "pt-BR";
-  rec.onresult = e => {
-    const dito = e.results[0][0].transcript.toLowerCase();
-    if (/briefing|resumo|acorda|bom dia jarvis/.test(dito)) briefing();
-    else if (/capacidade/.test(dito)) falarGravado("capacidade", "Senhor, analiso dados, automatizo tarefas, monitoro os seus canais e coordeno várias operações ao mesmo tempo. A maioria dos sistemas apenas responde comandos, Senhor. Eu antecipo os cenários.");
-    else if (/bom dia|boa tarde|boa noite|olá|oi/.test(dito)) responder("saudacao");
-    else if (/hora/.test(dito)) responder("hora");
-    else if (/dia|data|hoje/.test(dito)) responder("data");
-    else falar("Ouvi: " + dito + ". Ainda não sei executar isso, Senhor.");
-  };
-  rec.onerror = () => { };
-  setFuncao("listen"); rec.onend=()=>{ if(!briefingAtivo) setFuncao("idle"); }; rec.start();
+  if (!RecVoz) return falar("Senhor, este navegador não escuta comandos de voz. Use os botões abaixo.");
+  permissaoNegada = false;
+  marcarAguardando(true);
+  iniciarEscuta(true);
+  falar("O que deseja, Senhor?");
 });
 
 if ("speechSynthesis" in window) speechSynthesis.getVoices();
@@ -182,13 +308,14 @@ const FRASES_GRAVADAS = {
 };
 let audioAtual = null;
 function falarGravado(chave, texto) {
+  if (window.__escutaPausar) window.__escutaPausar();
   setFuncao("speak");
   legendaKaraoke(texto, Math.max(1600, texto.split(" ").length * 430));
   speechSynthesis.cancel();
   if (audioAtual) audioAtual.pause();
   audioAtual = new Audio(FRASES_GRAVADAS[chave]);
   document.body.classList.add("falando");
-  audioAtual.onended = () => { document.body.classList.remove("falando"); if(!briefingAtivo) setFuncao("idle"); };
+  audioAtual.onended = audioAtual.onerror = () => { document.body.classList.remove("falando"); if(!briefingAtivo) setFuncao("idle"); if (window.__escutaRetomar) window.__escutaRetomar(); };
   audioAtual.play().catch(() => falar(texto));
 }
 // --- Legenda palavra por palavra (karaoke) ---
@@ -229,7 +356,7 @@ function falarAsync(texto) {
 }
 
 async function briefing() {
-  briefingAtivo = true; setFuncao("briefing");
+  briefingAtivo = true; setFuncao("briefing"); if (window.__escutaPausar) window.__escutaPausar();
   const h = new Date().getHours();
   const saud = h < 12 ? "Bom dia" : (h < 18 ? "Boa tarde" : "Boa noite");
   mostrarCartao("Briefing", "Preparando o seu resumo, Senhor...");
@@ -279,6 +406,7 @@ async function briefing() {
   mostrarCartao("À disposição", "Briefing concluído. A maioria dos sistemas apenas responde comandos, Senhor. Eu antecipo os cenários.");
   await falarAsync("Briefing concluído. A maioria dos sistemas apenas responde comandos, Senhor. Eu antecipo os cenários.");
   briefingAtivo = false; setFuncao("idle");
+  if (window.__escutaRetomar) window.__escutaRetomar();
 }
 document.getElementById("btn-briefing").addEventListener("click", briefing);
 
@@ -396,6 +524,7 @@ document.getElementById("btn-briefing").addEventListener("click", briefing);
   let W = 0, rodando = true, ultimo = 0, inicio = performance.now(), aberturaFeita = false, ocultoEm = 0;
   window.__reiniciarAbertura = function () {
     inicio = performance.now(); aberturaFeita = false;
+    document.dispatchEvent(new Event("jarvis-abertura-iniciou"));
     document.body.classList.add("intro"); document.body.classList.remove("principal");
   };
   function dimensionar() {
@@ -427,6 +556,7 @@ document.getElementById("btn-briefing").addEventListener("click", briefing);
       document.body.classList.remove("intro");
       document.body.classList.add("principal"); // abertura terminou: libera botoes
       dimensionar();
+      document.dispatchEvent(new Event("jarvis-abertura-pronta")); // escuta "oi Jarvis" comeca
     }
     if (prog > 1) prog = 1; // montado e funcionando, sem desmontar
     // montagem por peca: engrenagens encaixam, caixa fecha, ponteiros por ultimo
