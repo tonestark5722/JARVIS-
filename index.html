@@ -53,9 +53,15 @@
   @keyframes surgir { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
   #fala .palavra { padding: 0 3px; border-radius: 6px; transition: background .15s; }
   #fala .palavra.ativa { background: #ff2e88; color: #fff; }
+  /* Abertura: so objeto + painel; principal libera depois da montagem */
+  body.intro h1, body.intro #fala, body.intro .botoes { display: none !important; }
+  body.principal #terminal { display: none; }
+  body.principal .reator { flex: 1 1 auto; }
+  body.principal #reator-glifos { width: min(92vw, 58dvh, 520px); }
+  .botoes, #fala, h1 { animation: surgir .6s ease; }
 </style>
 </head>
-<body>
+<body class="intro">
   <canvas id="particulas"></canvas>
   <h1>J.A.R.V.I.S.</h1>
   <div class="reator"><canvas id="reator-glifos" aria-label="Reator do Jarvis feito de caracteres luminosos"></canvas></div></div>
@@ -420,7 +426,11 @@ document.getElementById("btn-briefing").addEventListener("click", briefing);
     { id:"render", estado:"rendering",       fn:"render()",      ate: 1.01 }
   ];
   const DUR = 15000; // 450 frames a 30fps, como o rodape do reel
-  let W = 0, rodando = true, ultimo = 0, inicio = performance.now();
+  let W = 0, rodando = true, ultimo = 0, inicio = performance.now(), aberturaFeita = false, ocultoEm = 0;
+  window.__reiniciarAbertura = function () {
+    inicio = performance.now(); aberturaFeita = false;
+    document.body.classList.add("intro"); document.body.classList.remove("principal");
+  };
   window.__etapaAtual = ETAPAS[0]; window.__frameAtual = 0; window.__glifosVisiveis = 0;
   function dimensionar() {
     const lado = cv.clientWidth || 340;
@@ -432,8 +442,12 @@ document.getElementById("btn-briefing").addEventListener("click", briefing);
   addEventListener("resize", () => { clearTimeout(redim); redim = setTimeout(dimensionar, 250); });
   document.addEventListener("visibilitychange", () => {
     rodando = !document.hidden;
-    if (rodando) requestAnimationFrame(desenhar);
+    if (document.hidden) { ocultoEm = performance.now(); return; }
+    // Toda vez que entrar no aplicativo, a abertura monta de novo
+    if (aberturaFeita && performance.now() - ocultoEm > 3000) window.__reiniciarAbertura();
+    requestAnimationFrame(desenhar);
   });
+  addEventListener("pageshow", e => { if (e.persisted) window.__reiniciarAbertura(); });
   const suave = t => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
   function desenhar(agora) {
     if (!rodando) return;
@@ -442,7 +456,13 @@ document.getElementById("btn-briefing").addEventListener("click", briefing);
     ultimo = agora;
     const falando = document.body.classList.contains("falando");
     let prog = (agora - inicio) / DUR;
-    if (prog > 1.25) { inicio = agora - DUR * 0.80; prog = 0.80; } // depois de montar, fica funcionando/renderizando
+    if (prog >= 1 && !aberturaFeita) {
+      aberturaFeita = true;
+      document.body.classList.remove("intro");
+      document.body.classList.add("principal"); // abertura terminou: libera botoes
+      dimensionar();
+    }
+    if (prog > 1) prog = 1; // montado e funcionando, sem desmontar
     const etapa = ETAPAS.find(e => prog < e.ate) || ETAPAS[5];
     window.__etapaAtual = etapa;
     window.__frameAtual = Math.min(450, Math.floor(prog * 450));
