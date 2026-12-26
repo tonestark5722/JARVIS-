@@ -11,36 +11,40 @@
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
-    min-height: 100vh; display: flex; flex-direction: column; align-items: center;
-    justify-content: center; gap: 28px; padding: 24px;
-    background: radial-gradient(ellipse at center, #0a1628 0%, #04070f 70%);
-    color: #cfe8ff; font-family: "Segoe UI", system-ui, sans-serif; text-align: center;
+    height: 100dvh; display: flex; flex-direction: column; align-items: center;
+    gap: 6px; padding: 10px 10px 0; overflow: hidden;
+    background: #000; color: #f5e6c8; font-family: "Segoe UI", system-ui, sans-serif; text-align: center;
   }
-  h1 { font-size: clamp(28px, 7vw, 52px); letter-spacing: .35em; color: #7fd4ff;
+  h1 { font-size: 19px; letter-spacing: .4em; color: #ffd97a; text-shadow: 0 0 10px rgba(255,180,60,.5); font-weight: 300; }
        text-shadow: 0 0 10px rgba(80,190,255,.55); font-weight: 300; }
-  .reator { position: relative; width: min(82vw, 360px); aspect-ratio: 1; }
-  #reator-glifos { width: 100%; height: 100%; display: block;
-    filter: drop-shadow(0 0 14px rgba(70,175,255,.35)); }
-  #terminal { width: min(92vw, 560px); text-align: left; opacity: .88;
-    background: rgba(2,8,16,.78); border: 1px solid rgba(127,212,255,.28);
-    border-radius: 10px; padding: 8px 12px;
-    font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
-    font-size: 11px; line-height: 1.55; color: #6fa8c9; white-space: pre-wrap; word-break: break-all; }
-  #terminal .ativa { color: #ffd97a; }
-  #terminal .barra { color: #7fd4ff; }
-  #fala { min-height: 3em; max-width: 560px; font-size: clamp(17px, 4.5vw, 22px); line-height: 1.5; }
-  .botoes { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
-  button {
-    background: rgba(20,60,110,.45); color: #cfe8ff; cursor: pointer;
-    border: 1px solid rgba(127,212,255,.7); border-radius: 999px;
-    padding: 13px 24px; font-size: 16px; letter-spacing: .04em;
-    box-shadow: 0 0 8px rgba(80,190,255,.18); transition: background .2s;
-  }
-  button:hover, button:active { background: rgba(40,110,190,.6); }
+  .reator { position: relative; flex: 1 1 auto; min-height: 0; width: min(94vw, 520px); display:flex; align-items:center; justify-content:center; }
+  #reator-glifos { width: min(94vw, 52dvh, 520px); aspect-ratio: 1; display: block; }
+  #terminal { width: 100vw; margin: 0 -10px; height: 33dvh; min-height: 205px; flex: 0 0 auto;
+    display: flex; flex-direction: column; text-align: left;
+    background: #031007; border-top: 1px solid #14532d;
+    font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 12px; }
+  #term-cab { display:flex; justify-content:space-between; gap:8px; padding:7px 12px;
+    background:#06240f; color:#d1fae5; border-bottom:1px solid #14532d; white-space:nowrap; overflow:hidden; }
+  #term-cab .caminho { color:#fde68a; overflow:hidden; text-overflow:ellipsis; }
+  #term-estado { color:#4ade80; }
+  #term-estado::before { content:"● "; color:#22c55e; }
+  #term-codigo { flex:1; overflow:hidden; padding:6px 0; position:relative; }
+  #term-linhas { transition: transform .6s ease; line-height:1.65; }
+  #term-linhas .linha { padding:0 12px; white-space:pre; color:#a7f3d0; }
+  #term-linhas .linha.ativa { background:#14532d; color:#ecfdf5; }
+  .kw{color:#f472b6}.fn{color:#fde68a}.str{color:#86efac}.num{color:#c4b5fd}.cm{color:#4d7c0f}.pl{color:#e5e7eb}
+  #term-rodape { padding:7px 12px; border-top:1px solid #14532d; color:#86efac;
+    display:flex; justify-content:space-between; gap:10px; white-space:nowrap; overflow:hidden; font-size:11px; }
+  #term-barra { color:#fbbf24; overflow:hidden; }
+  #fala { min-height:1.6em; max-width:560px; font-size:15px; line-height:1.4; color:#fde68a; }
+  .botoes { display:flex; flex-wrap:nowrap; gap:8px; justify-content:flex-start; max-width:100vw; overflow-x:auto; padding:2px 4px 6px; scrollbar-width:none; } .botoes::-webkit-scrollbar{display:none}
+  button { flex:0 0 auto; background:rgba(60,40,5,.55); color:#fde68a; cursor:pointer;
+    border:1px solid rgba(255,200,90,.55); border-radius:999px; padding:8px 14px; font-size:13px; }
+  button:hover, button:active { background: rgba(120,80,10,.65); }
 
-  #particulas { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+  #particulas { display:none; }
   body > * { position: relative; z-index: 1; }
-  #cartao { display: none; max-width: 520px; width: 100%; text-align: left;
+  #cartao { position:absolute; top:64px; z-index:5; display: none; max-width: 520px; width: 100%; text-align: left;
             background: rgba(8,18,34,.82); border: 1px solid rgba(127,212,255,.45);
             border-radius: 16px; padding: 16px 18px; box-shadow: 0 0 12px rgba(70,170,255,.2); }
   #cartao.visivel { display: block; animation: surgir .5s ease; }
@@ -69,7 +73,11 @@
     <button onclick="testarVoz(1.0,1.0,'voz normal')">Voz 3 · normal</button>
   </div>
 
-  <div id="terminal" aria-hidden="true"><div id="term-linhas"></div><div id="term-barra" class="barra"></div></div>
+  <div id="terminal" aria-hidden="true">
+    <div id="term-cab"><span class="caminho" id="term-caminho">jarvis/reactor.py &gt; cut_gears()</span><span id="term-estado">cutting gears</span></div>
+    <div id="term-codigo"><div id="term-linhas"></div></div>
+    <div id="term-rodape"><span id="term-frame">frame 000/450</span><span id="term-barra"></span><span id="term-glifos"></span></div>
+  </div>
 
 <script>
 const falaEl = document.getElementById("fala");
@@ -344,68 +352,80 @@ document.getElementById("btn-briefing").addEventListener("click", briefing);
   requestAnimationFrame(desenhar);
 })();
 
-// --- Reator de glifos (linguagem do reel: relogio de caracteres, vista explodida) ---
+// --- Replica do reel: objeto dourado de glifos, vista explodida, etapas ---
 (function () {
   const cv = document.getElementById("reator-glifos");
   const ctx = cv.getContext("2d");
-  const CHARS = "01+*#<>/\\|=JARVIS";
-  const CORES = ["#7fd4ff", "#4db8ff", "#bdeaff", "#2e7fc2"];
-  // Sprites pre-renderizados: desenhar glifo = drawImage, sem fillText por quadro
-  const sprites = [];
-  for (const cor of CORES.concat(["#ffd97a", "#e8a93d"])) {
-    const porCor = [];
-    for (const ch of CHARS) {
-      const c = document.createElement("canvas"); c.width = c.height = 24;
-      const g = c.getContext("2d");
-      g.font = "bold 17px ui-monospace, Consolas, monospace";
-      g.textAlign = "center"; g.textBaseline = "middle";
-      g.fillStyle = cor; g.fillText(ch, 12, 13);
-      porCor.push(c);
-    }
-    sprites.push(porCor);
-  }
-  const glifos = [];
-  function anel(n, raio, camada, vel, tam, dentes) {
+  const CHARS = "01+*#<>/\\|=JARVISXYZ:.";
+  const CORES = ["#fbbf24", "#f59e0b", "#fde68a", "#fff7d6", "#b45309"];
+  const sprites = CORES.map(cor => [...CHARS].map(ch => {
+    const c = document.createElement("canvas"); c.width = c.height = 24;
+    const g = c.getContext("2d");
+    g.font = "bold 16px ui-monospace, Consolas, monospace";
+    g.textAlign = "center"; g.textBaseline = "middle";
+    g.fillStyle = cor; g.fillText(ch, 12, 13);
+    return c;
+  }));
+  const leve = Math.min(innerWidth, innerHeight) < 500;
+  const F = leve ? 0.72 : 1; // contagem adaptativa: fluidez no Redmi
+  const pecas = []; // {nome, ox,oy (explodido), inclina, glifos[]}
+  function peca(nome, ox, oy, inclina) { const p = { nome, ox, oy, inclina, glifos: [] }; pecas.push(p); return p; }
+  function anel(p, n, raio, tam, dentes, cx, cy) {
+    n = Math.round(n * F);
     for (let i = 0; i < n; i++) {
-      if (dentes && (i % 16) >= 11) continue; // vao entre dentes da engrenagem
-      glifos.push({ a: (i / n) * Math.PI * 2, r: raio, camada, vel,
-        tam: tam * (0.8 + Math.random() * 0.45),
-        ch: (Math.random() * CHARS.length) | 0,
-        ouro: Math.random() < 0.12, fase: Math.random() * Math.PI * 2,
-        exp: 0.10 + camada * 0.055 + Math.random() * 0.05 });
+      if (dentes && (i % 18) >= 12) continue;
+      p.glifos.push({ a: i / n * Math.PI * 2, r: raio, cx: cx||0, cy: cy||0,
+        tam: tam * (0.8 + Math.random() * 0.5), ch: (Math.random() * CHARS.length) | 0,
+        cor: Math.random() < 0.14 ? 3 : (Math.random() * 3) | 0,
+        fase: Math.random() * Math.PI * 2, giro: 0 });
     }
   }
-  anel(260, 0.475, 4, 0.05, 10);
-  anel(220, 0.405, 3, -0.08, 11);
-  anel(320, 0.335, 2, 0.11, 12, true);   // engrenagem (com vaos)
-  anel(170, 0.265, 1, -0.16, 11);
-  anel(120, 0.205, 1, 0.20, 10);
-  // Raios (spokes)
-  for (let sIdx = 0; sIdx < 8; sIdx++)
-    for (let i = 0; i < 22; i++)
-      glifos.push({ a: (sIdx / 8) * Math.PI * 2, r: 0.06 + i * 0.0085, camada: 1, vel: 0.06,
-        tam: 9, ch: (Math.random() * CHARS.length) | 0, ouro: Math.random() < 0.1,
-        fase: Math.random() * Math.PI * 2, exp: 0.16 });
-  // Nucleo denso em espiral
-  for (let i = 0; i < 520; i++) {
-    const t = i / 520;
-    glifos.push({ a: t * Math.PI * 14, r: 0.015 + t * 0.145, camada: 0, vel: 0.28,
-      tam: 8 + t * 4, ch: (Math.random() * CHARS.length) | 0,
-      ouro: Math.random() < 0.16, fase: Math.random() * Math.PI * 2, exp: 0.10 });
+  const caixa = peca("case", 0, -0.16, 0.55);
+  anel(caixa, 380, 0.475, 11); anel(caixa, 300, 0.435, 10);
+  for (let i = 0; i < 60; i++) { // marcadores das horas
+    const grande = i % 5 === 0;
+    caixa.glifos.push({ a: i / 60 * Math.PI * 2, r: grande ? 0.40 : 0.415, cx:0, cy:0,
+      tam: grande ? 15 : 9, ch: grande ? 2 : 16, cor: grande ? 3 : 0, fase: i, giro: 0 });
   }
-  // Halo esparso
-  for (let i = 0; i < 180; i++)
-    glifos.push({ a: Math.random() * Math.PI * 2, r: 0.49 + Math.random() * 0.03, camada: 5,
-      vel: 0.03, tam: 8, ch: (Math.random() * CHARS.length) | 0,
-      ouro: Math.random() < 0.2, fase: Math.random() * Math.PI * 2, exp: 0.34 });
-  window.__glifosTotal = glifos.length;
+  const engr1 = peca("gear1", -0.34, -0.20, 0.5);
+  anel(engr1, 340, 0.20, 11, true, -0.13, -0.10); anel(engr1, 150, 0.10, 9, false, -0.13, -0.10);
+  const engr2 = peca("gear2", 0.36, 0.16, 0.45);
+  anel(engr2, 300, 0.165, 11, true, 0.15, 0.12); anel(engr2, 120, 0.08, 9, false, 0.15, 0.12);
+  const engr3 = peca("gear3", 0.30, -0.34, 0.6);
+  anel(engr3, 220, 0.125, 10, true, 0.14, -0.16);
+  const nucleo = peca("core", 0, 0.30, 0.7);
+  for (let i = 0, n = Math.round(460 * F); i < n; i++) {
+    const t = i / n;
+    nucleo.glifos.push({ a: t * Math.PI * 16, r: 0.012 + t * 0.135, cx:0, cy:0,
+      tam: 8 + t * 5, ch: (Math.random() * CHARS.length) | 0,
+      cor: Math.random() < 0.2 ? 3 : (Math.random() * 3) | 0, fase: Math.random() * 6.28, giro: 0 });
+  }
+  anel(nucleo, 150, 0.165, 10);
+  const ponteiros = peca("hands", 0, -0.42, 0.65);
+  // ponteiro de horas/minutos/segundos como fileiras de glifos (angulos finais)
+  window.__ponteiros = ponteiros;
+  const total = pecas.reduce((soma, p) => soma + p.glifos.length, 0) + 90;
+  window.__glifosTotal = total;
+  // Faiscas douradas caindo
+  const faiscas = Array.from({ length: leve ? 55 : 90 }, () => ({
+    x: Math.random(), y: Math.random(), v: 0.02 + Math.random() * 0.07,
+    tam: 6 + Math.random() * 7, ch: (Math.random() * CHARS.length) | 0, fase: Math.random() * 6.28 }));
 
-  let W = 0, rodando = true, ultimo = 0, inicio = performance.now(), rot = [0,0,0,0,0,0];
+  const ETAPAS = [
+    { id:"cut",    estado:"cutting gears",   fn:"cut_gears()",   ate: 0.20 },
+    { id:"mesh",   estado:"meshing teeth",   fn:"mesh_teeth()",  ate: 0.42 },
+    { id:"case",   estado:"turning the case",fn:"turn_case()",   ate: 0.62 },
+    { id:"time",   estado:"setting the time",fn:"set_time()",    ate: 0.80 },
+    { id:"run",    estado:"running",         fn:"run()",         ate: 0.92 },
+    { id:"render", estado:"rendering",       fn:"render()",      ate: 1.01 }
+  ];
+  const DUR = 15000; // 450 frames a 30fps, como o rodape do reel
+  let W = 0, rodando = true, ultimo = 0, inicio = performance.now();
+  window.__etapaAtual = ETAPAS[0]; window.__frameAtual = 0; window.__glifosVisiveis = 0;
   function dimensionar() {
-    const lado = cv.clientWidth || 320;
+    const lado = cv.clientWidth || 340;
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-    W = Math.round(lado * dpr);
-    cv.width = W; cv.height = W;
+    W = Math.round(lado * dpr); cv.width = W; cv.height = W;
   }
   dimensionar();
   let redim = null;
@@ -414,63 +434,147 @@ document.getElementById("btn-briefing").addEventListener("click", briefing);
     rodando = !document.hidden;
     if (rodando) requestAnimationFrame(desenhar);
   });
+  const suave = t => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
   function desenhar(agora) {
     if (!rodando) return;
-    const falando = document.body.classList.contains("falando");
-    if (!falando && agora - ultimo < 33) { requestAnimationFrame(desenhar); return; } // ~30fps em repouso
-    const dt = Math.min(0.05, (agora - ultimo) / 1000 || 0.016);
+    if (agora - ultimo < 33) { requestAnimationFrame(desenhar); return; } // 30fps sempre: leve
+    const dt = Math.min(0.05, (agora - ultimo) / 1000 || 0.033);
     ultimo = agora;
-    const velGeral = falando ? 3.2 : 1;
-    for (let c = 0; c < rot.length; c++) rot[c] += dt * velGeral * (c % 2 ? -1 : 1) * 0.14;
-    // Vista explodida: monta em ~2s, uma unica vez
-    const p = Math.min(1, (agora - inicio) / 2000);
-    const monta = 1 - Math.pow(1 - p, 3); // easeOutCubic
-    const pulso = 1 + Math.sin(agora / (falando ? 130 : 650)) * (falando ? 0.035 : 0.012);
+    const falando = document.body.classList.contains("falando");
+    let prog = (agora - inicio) / DUR;
+    if (prog > 1.25) { inicio = agora - DUR * 0.80; prog = 0.80; } // depois de montar, fica funcionando/renderizando
+    const etapa = ETAPAS.find(e => prog < e.ate) || ETAPAS[5];
+    window.__etapaAtual = etapa;
+    window.__frameAtual = Math.min(450, Math.floor(prog * 450));
+    // montagem por peca: engrenagens encaixam, caixa fecha, ponteiros por ultimo
+    const montagem = {
+      gear1: suave((prog - 0.16) / 0.26), gear2: suave((prog - 0.20) / 0.26),
+      gear3: suave((prog - 0.24) / 0.26), core: suave((prog - 0.30) / 0.28),
+      case: suave((prog - 0.42) / 0.24), hands: suave((prog - 0.62) / 0.20)
+    };
+    const orbita = Math.sin(agora / 5200) * (1 - suave((prog - 0.55) / 0.3)) ; // camera orbita e endireita
+    const squashY = 1 - Math.abs(orbita) * 0.22, squashX = 1 - Math.abs(Math.cos(agora / 5200)) * 0.05 * (1 - prog);
+    const pulso = 1 + Math.sin(agora / (falando ? 140 : 700)) * (falando ? 0.03 : 0.008);
     ctx.clearRect(0, 0, W, W);
-    const cx = W / 2, cy = W / 2, escala = W / 360;
-    for (const g of glifos) {
-      const ang = g.a + rot[g.camada] * (0.4 + g.camada * 0.18);
-      const rr = (g.r + (1 - monta) * g.exp) * W * pulso;
-      const x = cx + Math.cos(ang) * rr, y = cy + Math.sin(ang) * rr;
-      const brilho = 0.45 + 0.55 * Math.abs(Math.sin(agora / 900 + g.fase));
-      ctx.globalAlpha = monta * (0.35 + 0.65 * brilho);
-      const corIdx = g.ouro ? (brilho > 0.75 ? 4 : 5) : (brilho > 0.8 ? 2 : (g.camada % 2 ? 0 : 1));
-      const tam = g.tam * escala * (falando ? 1.12 : 1);
-      ctx.drawImage(sprites[corIdx][g.ch], x - tam / 2, y - tam / 2, tam, tam);
+    const cx = W / 2, cy = W / 2, escala = W / 380;
+    let visiveis = 0;
+    const giros = { gear1: agora / 9000, gear2: -agora / 7000, gear3: agora / 6000,
+                    core: agora / 14000, case: agora / 60000, hands: 0 };
+    for (const p of pecas) {
+      const m = montagem[p.nome] ?? 1;
+      const ox = p.ox * (1 - m) * W, oy = p.oy * (1 - m) * W;
+      const incl = 1 - (1 - p.inclina) * (1 - m); // peca inclinada na vista explodida
+      for (const g of p.glifos) {
+        const ang = g.a + (giros[p.nome] || 0) * (falando ? 2.2 : 1);
+        const x = cx + ox + (g.cx + Math.cos(ang) * g.r) * W * pulso * squashX;
+        const y = cy + oy + (g.cy + Math.sin(ang) * g.r) * W * pulso * squashY * incl;
+        const brilho = 0.5 + 0.5 * Math.abs(Math.sin(agora / 800 + g.fase));
+        ctx.globalAlpha = (0.25 + 0.75 * m) * (0.4 + 0.6 * brilho);
+        const tam = g.tam * escala;
+        ctx.drawImage(sprites[g.cor][g.ch], x - tam / 2, y - tam / 2, tam, tam);
+        visiveis++;
+      }
+    }
+    // Ponteiros (surgem em "setting the time", giram em "running")
+    const mH = montagem.hands;
+    if (mH > 0) {
+      const agoraData = new Date();
+      const seg = agoraData.getSeconds() + agoraData.getMilliseconds() / 1000;
+      const min = agoraData.getMinutes() + seg / 60;
+      const hor = (agoraData.getHours() % 12) + min / 60;
+      const maos = [
+        { ang: hor / 12 * Math.PI * 2 - Math.PI / 2, comp: 0.24, n: 26, tam: 13, cor: 3 },
+        { ang: min / 60 * Math.PI * 2 - Math.PI / 2, comp: 0.36, n: 38, tam: 11, cor: 2 },
+        { ang: seg / 60 * Math.PI * 2 - Math.PI / 2, comp: 0.40, n: 42, tam: 8, cor: 0 }
+      ];
+      for (const mao of maos) {
+        const giroExtra = (1 - mH) * 2.4; // gira ate encaixar na hora certa
+        for (let i = 0; i < mao.n; i++) {
+          const rr = i / mao.n * mao.comp * W * pulso;
+          const x = cx + Math.cos(mao.ang + giroExtra) * rr * squashX;
+          const y = cy + (ponteiros.oy * (1 - mH) * W) + Math.sin(mao.ang + giroExtra) * rr * squashY;
+          ctx.globalAlpha = mH;
+          const tam = mao.tam * escala;
+          ctx.drawImage(sprites[mao.cor][2], x - tam / 2, y - tam / 2, tam, tam);
+          visiveis++;
+        }
+      }
+    }
+    // Faiscas caindo
+    for (const f of faiscas) {
+      f.y += f.v * dt * (falando ? 2 : 1); f.x += Math.sin(agora / 900 + f.fase) * 0.0004;
+      if (f.y > 1.02) { f.y = -0.02; f.x = Math.random(); }
+      ctx.globalAlpha = 0.35 + 0.55 * Math.abs(Math.sin(agora / 500 + f.fase));
+      const tam = f.tam * escala;
+      ctx.drawImage(sprites[0][f.ch], f.x * W - tam / 2, f.y * W - tam / 2, tam, tam);
+      visiveis++;
     }
     ctx.globalAlpha = 1;
+    window.__glifosVisiveis = visiveis;
     requestAnimationFrame(desenhar);
   }
   requestAnimationFrame(desenhar);
 })();
 
-// --- Painel de terminal (discreto, inferior, estilo reel) ---
+// --- Painel de editor/terminal (1/3 inferior, formato do reel) ---
 (function () {
   const linhasEl = document.getElementById("term-linhas");
+  const caminhoEl = document.getElementById("term-caminho");
+  const estadoEl = document.getElementById("term-estado");
+  const frameEl = document.getElementById("term-frame");
   const barraEl = document.getElementById("term-barra");
-  const FUNCOES = [
-    ["idle",     "jarvis/core.py     > idle()"],
-    ["listen",   "jarvis/voice.py    > listen()"],
-    ["speak",    "jarvis/voice.py    > speak()"],
-    ["briefing", "jarvis/briefing.py > run()"]
+  const glifosEl = document.getElementById("term-glifos");
+  const CODIGO = [
+    ["cut",    '<span class="kw">def</span> <span class="fn">cut_gears</span>(blank):'],
+    ["cut",    '    teeth = <span class="num">18</span>'],
+    ["cut",    '    <span class="kw">for</span> gear <span class="kw">in</span> blanks:'],
+    ["cut",    '        gear.cut(teeth, glyph=<span class="str">"#"</span>)'],
+    ["mesh",   '<span class="kw">def</span> <span class="fn">mesh_teeth</span>(gears):'],
+    ["mesh",   '    <span class="kw">for</span> a, b <span class="kw">in</span> pairs(gears):'],
+    ["mesh",   '        a.mesh(b, backlash=<span class="num">0.02</span>)'],
+    ["case",   '<span class="kw">def</span> <span class="fn">turn_case</span>(ring):'],
+    ["case",   '    ring.polish(glyphs=<span class="num">680</span>)'],
+    ["case",   '    <span class="kw">return</span> ring.close()'],
+    ["time",   '<span class="kw">def</span> <span class="fn">set_time</span>(hands):'],
+    ["time",   '    hands.hour.to(<span class="str">"now"</span>)'],
+    ["time",   '    hands.minute.to(<span class="str">"now"</span>)'],
+    ["run",    '<span class="kw">def</span> <span class="fn">run</span>(reactor):'],
+    ["run",    '    <span class="kw">while</span> reactor.alive:'],
+    ["run",    '        reactor.tick()  <span class="cm"># a disposicao, Senhor</span>'],
+    ["render", '<span class="kw">def</span> <span class="fn">render</span>(frame):'],
+    ["render", '    canvas.draw(glyphs, gold=<span class="kw">True</span>)'],
+    ["render", '    <span class="kw">return</span> frame.<span class="num">450</span>']
   ];
-  let tick = 0;
+  linhasEl.innerHTML = CODIGO.map(([id, txt]) =>
+    '<div class="linha" data-etapa="' + id + '">' + txt + '</div>').join("");
+  const linhas = [...linhasEl.children];
   function atualizar() {
     if (document.hidden) return;
-    tick++;
-    const atual = briefingAtivo ? "briefing" : funcaoAtual;
-    linhasEl.innerHTML = FUNCOES.map(([id, txt]) =>
-      id === atual ? '<span class="ativa">&gt; ' + txt + '</span>' : '  ' + txt).join("\n");
-    const total = window.__glifosTotal || 0;
+    const etapa = window.__etapaAtual || { id: "cut", estado: "cutting gears", fn: "cut_gears()" };
+    // funcao real do app tem prioridade no cabecalho quando falando/briefing
     const falando = document.body.classList.contains("falando");
-    const frac = falando ? (tick % 20) / 20 : 0.92 + 0.08 * Math.sin(tick / 3);
-    const cheios = Math.round(frac * 24);
-    barraEl.textContent = "glifos: " + total.toLocaleString("pt-BR") +
-      "  [" + "#".repeat(cheios) + "-".repeat(24 - cheios) + "] " +
-      Math.round(frac * 100) + "%";
+    caminhoEl.textContent = briefingAtivo ? "jarvis/briefing.py > run()"
+      : falando ? "jarvis/voice.py > speak()"
+      : funcaoAtual === "listen" ? "jarvis/voice.py > listen()"
+      : "jarvis/reactor.py > " + etapa.fn;
+    estadoEl.textContent = etapa.estado;
+    let ativa = 0;
+    linhas.forEach((l, i) => {
+      const on = l.dataset.etapa === etapa.id;
+      l.classList.toggle("ativa", on);
+      if (on && ativa === 0) ativa = i;
+    });
+    const alturaLinha = 20;
+    linhasEl.style.transform = "translateY(-" + Math.max(0, (ativa - 2) * alturaLinha) + "px)";
+    const frame = window.__frameAtual || 0;
+    frameEl.textContent = "frame " + String(frame).padStart(3, "0") + "/450";
+    const cheios = Math.round(frame / 450 * 26);
+    barraEl.textContent = "[" + "#".repeat(cheios) + "-".repeat(26 - cheios) + "]";
+    glifosEl.textContent = (window.__glifosVisiveis || 0).toLocaleString("pt-BR") +
+      " / " + (window.__glifosTotal || 0).toLocaleString("pt-BR") + " glyphs";
   }
   atualizar();
-  setInterval(atualizar, 450);
+  setInterval(atualizar, 300);
 })();
 
 </script>
