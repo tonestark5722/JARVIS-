@@ -18,20 +18,22 @@
   }
   h1 { font-size: clamp(28px, 7vw, 52px); letter-spacing: .35em; color: #7fd4ff;
        text-shadow: 0 0 24px rgba(80,190,255,.8); font-weight: 300; }
-  .reator { position: relative; width: min(62vw, 280px); aspect-ratio: 1; }
-  .anel { position: absolute; inset: 0; border-radius: 50%;
-          border: 3px solid rgba(110,205,255,.55);
-          border-top-color: #bdeaff; border-bottom-color: transparent;
-          animation: girar 9s linear infinite; }
-  .anel.dois { inset: 12%; border-style: dashed; animation-duration: 14s; animation-direction: reverse; }
-  .anel.tres { inset: 24%; animation-duration: 6s; }
-  .nucleo { position: absolute; inset: 36%; border-radius: 50%;
-            background: radial-gradient(circle, #ffffff 0%, #9fe3ff 45%, rgba(60,170,255,.25) 75%, transparent 100%);
-            box-shadow: 0 0 60px 18px rgba(90,195,255,.55);
-            animation: pulsar 2.6s ease-in-out infinite; }
-  body.falando .nucleo { animation-duration: .55s; }
+  .reator { position: relative; width: min(78vw, 340px); aspect-ratio: 1; filter: drop-shadow(0 0 34px rgba(80,190,255,.45)); }
+  .reator-svg { width: 100%; height: 100%; display: block; }
+  .halo { animation: pulsar 3s ease-in-out infinite; transform-origin: 200px 200px; }
+  .gira { animation: girar 16s linear infinite; transform-origin: 200px 200px; }
+  .gira-lento { animation: girar 60s linear infinite; transform-origin: 200px 200px; }
+  .gira-reverso { animation: girar-reverso 26s linear infinite; transform-origin: 200px 200px; }
+  .gira-rapido { animation: girar 7s linear infinite; transform-origin: 200px 200px; }
+  .risco { stroke: rgba(150,220,255,.5); stroke-width: 2; }
+  .bobina { stroke: url(#cobre); stroke-width: 17; stroke-linecap: round; }
+  .celula { fill: #bdeaff; stroke: #2b7fb8; stroke-width: 3; }
+  .nucleo-svg { animation: pulsar 2.6s ease-in-out infinite; transform-origin: 200px 200px; }
+  body.falando .nucleo-svg { animation-duration: .5s; }
+  body.falando .halo { animation-duration: .5s; }
   @keyframes girar { to { transform: rotate(360deg); } }
-  @keyframes pulsar { 0%,100% { transform: scale(1); } 50% { transform: scale(1.14); } }
+  @keyframes girar-reverso { to { transform: rotate(-360deg); } }
+  @keyframes pulsar { 0%,100% { transform: scale(1); opacity: .92; } 50% { transform: scale(1.07); opacity: 1; } } 50% { transform: scale(1.14); } }
   #status { font-size: 15px; letter-spacing: .18em; text-transform: uppercase; color: #8fd8ff; }
   #fala { min-height: 3em; max-width: 560px; font-size: clamp(17px, 4.5vw, 22px); line-height: 1.5; }
   .botoes { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
@@ -48,9 +50,31 @@
 <body>
   <h1>J.A.R.V.I.S.</h1>
   <div class="reator" aria-hidden="true">
-    <div class="anel"></div><div class="anel dois"></div><div class="anel tres"></div>
-    <div class="nucleo"></div>
-  </div>
+<svg viewBox="0 0 400 400" class="reator-svg">
+<defs>
+<radialGradient id="metal" cx="38%" cy="32%"><stop offset="0%" stop-color="#5a6b7d"/><stop offset="45%" stop-color="#232e3a"/><stop offset="80%" stop-color="#0b1119"/><stop offset="100%" stop-color="#39485a"/></radialGradient>
+<radialGradient id="nucleoGrad"><stop offset="0%" stop-color="#ffffff"/><stop offset="35%" stop-color="#d9f4ff"/><stop offset="65%" stop-color="#7fd4ff"/><stop offset="100%" stop-color="rgba(40,150,255,.15)"/></radialGradient>
+<radialGradient id="haloGrad"><stop offset="0%" stop-color="rgba(140,220,255,.55)"/><stop offset="60%" stop-color="rgba(70,170,255,.18)"/><stop offset="100%" stop-color="rgba(70,170,255,0)"/></radialGradient>
+<linearGradient id="cobre" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#e8f6ff"/><stop offset="50%" stop-color="#6fc4f5"/><stop offset="100%" stop-color="#1d5f8a"/></linearGradient>
+<filter id="brilho" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<circle cx="200" cy="200" r="198" fill="url(#haloGrad)" class="halo"/>
+<circle cx="200" cy="200" r="188" fill="url(#metal)" stroke="#7fd4ff" stroke-opacity=".35" stroke-width="2"/>
+<g class="gira-lento"><line x1="378.0" y1="200.0" x2="392.0" y2="200.0" class="risco"/><line x1="385.0" y1="219.4" x2="390.9" y2="220.1" class="risco"/><line x1="381.9" y1="238.7" x2="387.8" y2="239.9" class="risco"/><line x1="376.9" y1="257.5" x2="382.6" y2="259.3" class="risco"/><line x1="369.9" y1="275.7" x2="375.4" y2="278.1" class="risco"/><line x1="354.2" y1="289.0" x2="366.3" y2="296.0" class="risco"/><line x1="350.5" y1="309.3" x2="355.3" y2="312.9" class="risco"/><line x1="338.2" y1="324.5" x2="342.7" y2="328.5" class="risco"/><line x1="324.5" y1="338.2" x2="328.5" y2="342.7" class="risco"/><line x1="309.3" y1="350.5" x2="312.9" y2="355.3" class="risco"/><line x1="289.0" y1="354.2" x2="296.0" y2="366.3" class="risco"/><line x1="275.7" y1="369.9" x2="278.1" y2="375.4" class="risco"/><line x1="257.5" y1="376.9" x2="259.3" y2="382.6" class="risco"/><line x1="238.7" y1="381.9" x2="239.9" y2="387.8" class="risco"/><line x1="219.4" y1="385.0" x2="220.1" y2="390.9" class="risco"/><line x1="200.0" y1="378.0" x2="200.0" y2="392.0" class="risco"/><line x1="180.6" y1="385.0" x2="179.9" y2="390.9" class="risco"/><line x1="161.3" y1="381.9" x2="160.1" y2="387.8" class="risco"/><line x1="142.5" y1="376.9" x2="140.7" y2="382.6" class="risco"/><line x1="124.3" y1="369.9" x2="121.9" y2="375.4" class="risco"/><line x1="111.0" y1="354.2" x2="104.0" y2="366.3" class="risco"/><line x1="90.7" y1="350.5" x2="87.1" y2="355.3" class="risco"/><line x1="75.5" y1="338.2" x2="71.5" y2="342.7" class="risco"/><line x1="61.8" y1="324.5" x2="57.3" y2="328.5" class="risco"/><line x1="49.5" y1="309.3" x2="44.7" y2="312.9" class="risco"/><line x1="45.8" y1="289.0" x2="33.7" y2="296.0" class="risco"/><line x1="30.1" y1="275.7" x2="24.6" y2="278.1" class="risco"/><line x1="23.1" y1="257.5" x2="17.4" y2="259.3" class="risco"/><line x1="18.1" y1="238.7" x2="12.2" y2="239.9" class="risco"/><line x1="15.0" y1="219.4" x2="9.1" y2="220.1" class="risco"/><line x1="22.0" y1="200.0" x2="8.0" y2="200.0" class="risco"/><line x1="15.0" y1="180.6" x2="9.1" y2="179.9" class="risco"/><line x1="18.1" y1="161.3" x2="12.2" y2="160.1" class="risco"/><line x1="23.1" y1="142.5" x2="17.4" y2="140.7" class="risco"/><line x1="30.1" y1="124.3" x2="24.6" y2="121.9" class="risco"/><line x1="45.8" y1="111.0" x2="33.7" y2="104.0" class="risco"/><line x1="49.5" y1="90.7" x2="44.7" y2="87.1" class="risco"/><line x1="61.8" y1="75.5" x2="57.3" y2="71.5" class="risco"/><line x1="75.5" y1="61.8" x2="71.5" y2="57.3" class="risco"/><line x1="90.7" y1="49.5" x2="87.1" y2="44.7" class="risco"/><line x1="111.0" y1="45.8" x2="104.0" y2="33.7" class="risco"/><line x1="124.3" y1="30.1" x2="121.9" y2="24.6" class="risco"/><line x1="142.5" y1="23.1" x2="140.7" y2="17.4" class="risco"/><line x1="161.3" y1="18.1" x2="160.1" y2="12.2" class="risco"/><line x1="180.6" y1="15.0" x2="179.9" y2="9.1" class="risco"/><line x1="200.0" y1="22.0" x2="200.0" y2="8.0" class="risco"/><line x1="219.4" y1="15.0" x2="220.1" y2="9.1" class="risco"/><line x1="238.7" y1="18.1" x2="239.9" y2="12.2" class="risco"/><line x1="257.5" y1="23.1" x2="259.3" y2="17.4" class="risco"/><line x1="275.7" y1="30.1" x2="278.1" y2="24.6" class="risco"/><line x1="289.0" y1="45.8" x2="296.0" y2="33.7" class="risco"/><line x1="309.3" y1="49.5" x2="312.9" y2="44.7" class="risco"/><line x1="324.5" y1="61.8" x2="328.5" y2="57.3" class="risco"/><line x1="338.2" y1="75.5" x2="342.7" y2="71.5" class="risco"/><line x1="350.5" y1="90.7" x2="355.3" y2="87.1" class="risco"/><line x1="354.2" y1="111.0" x2="366.3" y2="104.0" class="risco"/><line x1="369.9" y1="124.3" x2="375.4" y2="121.9" class="risco"/><line x1="376.9" y1="142.5" x2="382.6" y2="140.7" class="risco"/><line x1="381.9" y1="161.3" x2="387.8" y2="160.1" class="risco"/><line x1="385.0" y1="180.6" x2="390.9" y2="179.9" class="risco"/></g>
+<circle cx="200" cy="200" r="168" fill="none" stroke="#0a0f16" stroke-width="14"/>
+<circle cx="200" cy="200" r="168" fill="none" stroke="url(#cobre)" stroke-width="3" stroke-dasharray="70 35" class="gira"/>
+<g class="gira-reverso"><line x1="318.0" y1="200.0" x2="352.0" y2="200.0" class="bobina"/><circle cx="328.4" cy="241.7" r="13" class="celula"/><line x1="295.5" y1="269.4" x2="323.0" y2="289.3" class="bobina"/><circle cx="279.4" cy="309.2" r="13" class="celula"/><line x1="236.5" y1="312.2" x2="247.0" y2="344.6" class="bobina"/><circle cx="200.0" cy="335.0" r="13" class="celula"/><line x1="163.5" y1="312.2" x2="153.0" y2="344.6" class="bobina"/><circle cx="120.6" cy="309.2" r="13" class="celula"/><line x1="104.5" y1="269.4" x2="77.0" y2="289.3" class="bobina"/><circle cx="71.6" cy="241.7" r="13" class="celula"/><line x1="82.0" y1="200.0" x2="48.0" y2="200.0" class="bobina"/><circle cx="71.6" cy="158.3" r="13" class="celula"/><line x1="104.5" y1="130.6" x2="77.0" y2="110.7" class="bobina"/><circle cx="120.6" cy="90.8" r="13" class="celula"/><line x1="163.5" y1="87.8" x2="153.0" y2="55.4" class="bobina"/><circle cx="200.0" cy="65.0" r="13" class="celula"/><line x1="236.5" y1="87.8" x2="247.0" y2="55.4" class="bobina"/><circle cx="279.4" cy="90.8" r="13" class="celula"/><line x1="295.5" y1="130.6" x2="323.0" y2="110.7" class="bobina"/><circle cx="328.4" cy="158.3" r="13" class="celula"/></g>
+<circle cx="200" cy="200" r="104" fill="url(#metal)" stroke="#9fe3ff" stroke-opacity=".5" stroke-width="2"/>
+<circle cx="200" cy="200" r="92" fill="none" stroke="url(#cobre)" stroke-width="6" stroke-dasharray="46 18" class="gira-rapido" filter="url(#brilho)"/>
+<circle cx="200" cy="200" r="74" fill="#08131f" stroke="#7fd4ff" stroke-opacity=".65" stroke-width="2"/>
+<g class="nucleo-svg" filter="url(#brilho)">
+<circle cx="200" cy="200" r="58" fill="url(#nucleoGrad)"/>
+<polygon points="200,158 236,224 164,224" fill="rgba(255,255,255,.88)"/>
+<polygon points="200,172 224,216 176,216" fill="rgba(160,225,255,.9)"/>
+</g>
+<ellipse cx="152" cy="118" rx="92" ry="40" fill="rgba(255,255,255,.10)" transform="rotate(-28 152 118)"/>
+</svg>
+</div>
   <div id="status">Sistema online</div>
   <p id="fala">À sua disposição, Senhor.</p>
   <div class="botoes">
