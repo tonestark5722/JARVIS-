@@ -1,17 +1,28 @@
-const CACHE = "jarvis-v10";
+const CACHE = "jarvis-v11";
 const ARQUIVOS = ["./", "./index.html", "./manifest.json", "./icon.svg"];
 
 self.addEventListener("install", e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARQUIVOS)));
-  self.skipWaiting();
+  e.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    // cache: "reload" ignora o cache HTTP: nada de HTML antigo preso
+    await Promise.all(ARQUIVOS.map(async caminho => {
+      const resposta = await fetch(caminho, { cache: "reload" });
+      if (resposta.ok) await cache.put(caminho, resposta);
+    }));
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener("activate", e => {
-  e.waitUntil(
-    caches.keys().then(chaves =>
-      Promise.all(chaves.filter(k => k !== CACHE).map(k => caches.delete(k))))
-  );
-  self.clients.claim();
+  e.waitUntil((async () => {
+    const chaves = await caches.keys();
+    await Promise.all(chaves.filter(k => k !== CACHE).map(k => caches.delete(k)));
+    await self.clients.claim();
+    // Recarrega as janelas abertas uma vez para a versao nova assumir na hora,
+    // sem o senhor precisar fechar e abrir o aplicativo varias vezes.
+    const janelas = await self.clients.matchAll({ type: "window" });
+    await Promise.all(janelas.map(j => j.navigate(j.url).catch(() => {})));
+  })());
 });
 
 async function iconePng(tamanho) {
@@ -44,8 +55,25 @@ async function iconePng(tamanho) {
 }
 
 self.addEventListener("fetch", e => {
+  if (e.request.method !== "GET") return;
   const url = new URL(e.request.url);
   if (url.pathname.endsWith("/icon-192.png")) return e.respondWith(iconePng(192));
   if (url.pathname.endsWith("/icon-512.png")) return e.respondWith(iconePng(512));
-  e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
+  if (url.origin !== self.location.origin) return; // APIs externas: direto, sem cache
+  // Network-first sem cache HTTP: sempre busca a versao nova; cache so como reserva offline
+  e.respondWith((async () => {
+    try {
+      const resposta = await fetch(e.request, { cache: "no-store" });
+      if (resposta.ok) {
+        const cache = await caches.open(CACHE);
+        cache.put(e.request, resposta.clone());
+      }
+      return resposta;
+    } catch (erro) {
+      const guardado = await caches.match(e.request, { ignoreSearch: true });
+      if (guardado) return guardado;
+      if (e.request.mode === "navigate") return caches.match("./index.html");
+      throw erro;
+    }
+  })());
 });
