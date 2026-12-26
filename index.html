@@ -44,6 +44,13 @@
   /* Escuta "oi Jarvis": sinal discreto no relogio, sem texto de microfone */
   body.ouvindo #reator-glifos { filter: drop-shadow(0 0 14px rgba(255,200,90,.35)); }
   body.aguardando #reator-glifos { filter: drop-shadow(0 0 26px rgba(255,210,110,.75)); animation: pulso-escuta 1.1s ease-in-out infinite; }
+  /* Botao grande: manter aberto e escutando (tela acesa + "oi Jarvis") */
+  #btn-modo-aberto { width: min(94vw, 560px); padding: 15px 18px; font-size: 16px; font-weight: 600;
+    letter-spacing: .02em; border-radius: 18px; border: 1px solid rgba(255,200,90,.75);
+    background: rgba(60,40,5,.55); color: #fde68a; }
+  #btn-modo-aberto.ligado { background: linear-gradient(180deg, rgba(146,96,10,.85), rgba(92,58,4,.85));
+    color: #fff7d6; border-color: #ffd97a; box-shadow: 0 0 18px rgba(255,190,70,.45); }
+  body.intro #btn-modo-aberto { display: none !important; }
   @keyframes pulso-escuta { 0%,100% { transform: scale(1); } 50% { transform: scale(1.025); } }
 </style>
 </head>
@@ -53,6 +60,7 @@
   <div class="reator"><canvas id="reator-glifos" aria-label="Reator do Jarvis feito de caracteres luminosos"></canvas></div></div>
   <div id="cartao"><h2 id="cartao-titulo"></h2><p id="cartao-texto"></p></div>
   <p id="fala">À sua disposição, Senhor.</p>
+  <button id="btn-modo-aberto" aria-pressed="false">⚪ Manter aberto e escutando: DESLIGADO</button>
   <div class="botoes">
     <button id="btn-falar">🎙️ Falar com o Jarvis</button>
     <button id="btn-briefing">☀️ Briefing do dia</button>
@@ -137,7 +145,8 @@ function executarComando(dito) {
   if (/para de escutar|desliga a escuta|dorme|silencio|silêncio/.test(t)) {
     escutaDesejada = false; pararReconhecimento();
     try { localStorage.removeItem("jarvis-mic-ok"); } catch (e) {}
-    return falar("Escuta desligada, Senhor. Toque em Falar com o Jarvis quando quiser reativar.");
+    if (typeof desligarModoAberto === "function") desligarModoAberto();
+    return falar("Escuta desligada, Senhor. Toque em Manter aberto e escutando quando quiser reativar.");
   }
   if (/briefing|resumo|acorda/.test(t)) return briefing();
   if (/capacidade|o que voce faz|o que você faz/.test(t)) return falarGravado("capacidade", "Senhor, analiso dados, automatizo tarefas, monitoro os seus canais e coordeno várias operações ao mesmo tempo. A maioria dos sistemas apenas responde comandos, Senhor. Eu antecipo os cenários.");
@@ -235,6 +244,65 @@ window.__escutaRetomar = function () {
   pausadaPorFala = false;
   if (escutaDesejada && !briefingAtivo) agendarReinicio(800);
 };
+// --- Modo "manter aberto e escutando": tela acesa (Wake Lock) + escuta ---
+const btnModoAberto = document.getElementById("btn-modo-aberto");
+let modoAberto = false;
+try { modoAberto = localStorage.getItem("jarvis-modo-aberto") === "1"; } catch (e) {}
+let wakeLock = null, wakeLockPedindo = false;
+function atualizarBotaoModo() {
+  btnModoAberto.classList.toggle("ligado", modoAberto);
+  btnModoAberto.setAttribute("aria-pressed", modoAberto ? "true" : "false");
+  btnModoAberto.textContent = modoAberto
+    ? "🟢 Manter aberto e escutando: LIGADO"
+    : "⚪ Manter aberto e escutando: DESLIGADO";
+  document.body.classList.toggle("modo-aberto", modoAberto);
+}
+async function ativarWakeLock() {
+  // Tela nao apaga enquanto o aplicativo estiver aberto; se nao suportar, segue sem quebrar
+  if (!modoAberto || document.hidden || wakeLock || wakeLockPedindo) return;
+  if (!("wakeLock" in navigator) || !navigator.wakeLock.request) return;
+  wakeLockPedindo = true;
+  try {
+    wakeLock = await navigator.wakeLock.request("screen");
+    wakeLock.addEventListener("release", () => { wakeLock = null; });
+  } catch (e) { wakeLock = null; }
+  wakeLockPedindo = false;
+}
+async function liberarWakeLock() {
+  if (!wakeLock) return;
+  const wl = wakeLock; wakeLock = null;
+  try { await wl.release(); } catch (e) {}
+}
+function ligarModoAberto() {
+  modoAberto = true;
+  try { localStorage.setItem("jarvis-modo-aberto", "1"); } catch (e) {}
+  atualizarBotaoModo();
+  permissaoNegada = false;
+  ativarWakeLock();
+  if (!document.body.classList.contains("intro")) iniciarEscuta(true); // pede/garante o microfone
+}
+function desligarModoAberto() {
+  modoAberto = false;
+  try { localStorage.setItem("jarvis-modo-aberto", "0"); } catch (e) {}
+  atualizarBotaoModo();
+  escutaDesejada = false;
+  marcarAguardando(false);
+  pararReconhecimento();
+  liberarWakeLock();
+}
+btnModoAberto.addEventListener("click", () => {
+  if (!modoAberto) {
+    ligarModoAberto();
+    falar("Modo manter aberto e escutando ligado, Senhor. A tela fica acesa e é só falar oi Jarvis.");
+  } else if (permissaoNegada || (!recRodando && !escutaDesejada)) {
+    ligarModoAberto(); // ja ligado, mas sem permissao/escuta: toque tenta de novo
+  } else {
+    desligarModoAberto();
+    falar("Modo manter aberto e escutando desligado, Senhor.");
+  }
+});
+atualizarBotaoModo();
+
 // Depois da abertura: escuta comeca sozinha se a permissao ja foi dada antes
 async function tentarEscutaAutomatica() {
   if (!RecVoz) return;
@@ -246,8 +314,9 @@ async function tentarEscutaAutomatica() {
       jaPermitido = st.state === "granted";
     } catch (e) {}
   }
+  if (modoAberto) ativarWakeLock(); // preferencia salva: tela acesa de novo ao abrir
   if (jaPermitido) iniciarEscuta(false);
-  // sem permissao ainda: o primeiro toque em qualquer lugar pede uma vez
+  // sem permissao ainda: o botao grande (ou o primeiro toque) pede uma vez
 }
 document.addEventListener("jarvis-abertura-pronta", tentarEscutaAutomatica);
 document.addEventListener("jarvis-abertura-iniciou", () => { pararReconhecimento(); marcarAguardando(false); });
@@ -255,11 +324,17 @@ let primeiroToque = true;
 document.addEventListener("pointerdown", () => {
   if (!primeiroToque) return;
   primeiroToque = false;
+  let modoDesligado = false;
+  try { modoDesligado = localStorage.getItem("jarvis-modo-aberto") === "0"; } catch (e) {}
+  if (modoDesligado) return; // senhor desligou o modo: nao reativa sozinho no toque
   if (!document.body.classList.contains("intro") && !recRodando) iniciarEscuta(true);
 }, { passive: true });
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) pararReconhecimento();
-  else if (escutaDesejada) agendarReinicio(900);
+  else {
+    if (modoAberto) ativarWakeLock(); // voltou ao aplicativo: tela acesa de novo
+    if (escutaDesejada) agendarReinicio(900);
+  }
 });
 
 document.getElementById("btn-falar").addEventListener("click", () => {
