@@ -80,6 +80,9 @@
     <button data-cmd="hora">Que horas são?</button>
     <button data-cmd="data">Que dia é hoje?</button>
     <button id="btn-instalar" hidden>📲 Instalar aplicativo</button>
+    <button onclick="testarVoz(0.88,0.96,'voz natural')">Voz 1 · natural</button>
+    <button onclick="testarVoz(0.75,0.93,'voz grave')">Voz 2 · grave</button>
+    <button onclick="testarVoz(1.0,1.0,'voz normal')">Voz 3 · normal</button>
   </div>
   <p class="dica">Toque em “Falar com o Jarvis” e diga, por exemplo: “bom dia”, “que horas são” ou “que dia é hoje”. A voz usa a voz grave do aparelho.</p>
 
@@ -87,11 +90,20 @@
 const falaEl = document.getElementById("fala");
 const statusEl = document.getElementById("status");
 
+let ajusteVoz = { pitch: 0.88, rate: 0.96 };
+try { ajusteVoz = JSON.parse(localStorage.getItem("jarvis-voz")) || ajusteVoz; } catch (e) {}
 function vozGrave() {
   const vozes = speechSynthesis.getVoices();
-  const pt = vozes.filter(v => v.lang && v.lang.toLowerCase().startsWith("pt"));
-  const masculina = pt.find(v => /male|masculin|daniel|felipe|ricardo|antonio|antônio/i.test(v.name));
-  return masculina || pt[0] || vozes[0] || null;
+  const ptBR = vozes.filter(v => v.lang && v.lang.toLowerCase().replace("_", "-") === "pt-br");
+  const pt = ptBR.length ? ptBR : vozes.filter(v => v.lang && v.lang.toLowerCase().startsWith("pt"));
+  const preferida = pt.find(v => /google/i.test(v.name))
+    || pt.find(v => /male|masculin|daniel|felipe|ricardo|antonio|antônio|thiago|lucas/i.test(v.name));
+  return preferida || pt[0] || vozes[0] || null;
+}
+function testarVoz(pitch, rate, nome) {
+  ajusteVoz = { pitch, rate };
+  try { localStorage.setItem("jarvis-voz", JSON.stringify(ajusteVoz)); } catch (e) {}
+  falar("Bom dia, Senhor. Esta é a " + nome + ". A maioria dos sistemas apenas responde comandos. Eu antecipo os cenários.");
 }
 
 function falar(texto) {
@@ -99,8 +111,8 @@ function falar(texto) {
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(texto);
   u.lang = "pt-BR";
-  u.pitch = 0.68;   // voz mais grave
-  u.rate = 0.93;    // ritmo calmo e formal
+  u.pitch = ajusteVoz.pitch;   // voz mais grave
+  u.rate = ajusteVoz.rate;    // ritmo calmo e formal
   const v = vozGrave();
   if (v) u.voice = v;
   u.onstart = () => { document.body.classList.add("falando"); statusEl.textContent = "Falando"; };
