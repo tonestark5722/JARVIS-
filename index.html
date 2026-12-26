@@ -17,25 +17,8 @@
   }
   h1 { font-size: 19px; letter-spacing: .4em; color: #ffd97a; text-shadow: 0 0 10px rgba(255,180,60,.5); font-weight: 300; }
        text-shadow: 0 0 10px rgba(80,190,255,.55); font-weight: 300; }
-  .reator { position: relative; flex: 1 1 auto; min-height: 0; width: min(94vw, 520px); display:flex; align-items:center; justify-content:center; }
-  #reator-glifos { width: min(94vw, 52dvh, 520px); aspect-ratio: 1; display: block; }
-  #terminal { width: 100vw; margin: 0 -10px; height: 33dvh; min-height: 205px; flex: 0 0 auto;
-    display: flex; flex-direction: column; text-align: left;
-    background: #031007; border-top: 1px solid #14532d;
-    font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 12px; }
-  #term-cab { display:flex; justify-content:space-between; gap:8px; padding:7px 12px;
-    background:#06240f; color:#d1fae5; border-bottom:1px solid #14532d; white-space:nowrap; overflow:hidden; }
-  #term-cab .caminho { color:#fde68a; overflow:hidden; text-overflow:ellipsis; }
-  #term-estado { color:#4ade80; }
-  #term-estado::before { content:"● "; color:#22c55e; }
-  #term-codigo { flex:1; overflow:hidden; padding:6px 0; position:relative; }
-  #term-linhas { transition: transform .6s ease; line-height:1.65; }
-  #term-linhas .linha { padding:0 12px; white-space:pre; color:#a7f3d0; }
-  #term-linhas .linha.ativa { background:#14532d; color:#ecfdf5; }
-  .kw{color:#f472b6}.fn{color:#fde68a}.str{color:#86efac}.num{color:#c4b5fd}.cm{color:#4d7c0f}.pl{color:#e5e7eb}
-  #term-rodape { padding:7px 12px; border-top:1px solid #14532d; color:#86efac;
-    display:flex; justify-content:space-between; gap:10px; white-space:nowrap; overflow:hidden; font-size:11px; }
-  #term-barra { color:#fbbf24; overflow:hidden; }
+  .reator { position: relative; flex: 1 1 auto; min-height: 0; width: min(96vw, 640px); display:flex; align-items:center; justify-content:center; }
+  #reator-glifos { width: min(96vw, 88dvh, 640px); aspect-ratio: 1; display: block; }
   #fala { min-height:1.6em; max-width:560px; font-size:15px; line-height:1.4; color:#fde68a; }
   .botoes { display:flex; flex-wrap:nowrap; gap:8px; justify-content:flex-start; max-width:100vw; overflow-x:auto; padding:2px 4px 6px; scrollbar-width:none; } .botoes::-webkit-scrollbar{display:none}
   button { flex:0 0 auto; background:rgba(60,40,5,.55); color:#fde68a; cursor:pointer;
@@ -53,11 +36,10 @@
   @keyframes surgir { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
   #fala .palavra { padding: 0 3px; border-radius: 6px; transition: background .15s; }
   #fala .palavra.ativa { background: #ff2e88; color: #fff; }
-  /* Abertura: so objeto + painel; principal libera depois da montagem */
+  /* Abertura: so o relogio de glifos; principal libera depois da montagem */
   body.intro h1, body.intro #fala, body.intro .botoes { display: none !important; }
-  body.principal #terminal { display: none; }
   body.principal .reator { flex: 1 1 auto; }
-  body.principal #reator-glifos { width: min(92vw, 58dvh, 520px); }
+  body.principal #reator-glifos { width: min(94vw, 62dvh, 560px); }
   .botoes, #fala, h1 { animation: surgir .6s ease; }
 </style>
 </head>
@@ -79,11 +61,6 @@
     <button onclick="testarVoz(1.0,1.0,'voz normal')">Voz 3 · normal</button>
   </div>
 
-  <div id="terminal" aria-hidden="true">
-    <div id="term-cab"><span class="caminho" id="term-caminho">jarvis/reactor.py &gt; cut_gears()</span><span id="term-estado">cutting gears</span></div>
-    <div id="term-codigo"><div id="term-linhas"></div></div>
-    <div id="term-rodape"><span id="term-frame">frame 000/450</span><span id="term-barra"></span><span id="term-glifos"></span></div>
-  </div>
 
 <script>
 const falaEl = document.getElementById("fala");
@@ -410,28 +387,17 @@ document.getElementById("btn-briefing").addEventListener("click", briefing);
   const ponteiros = peca("hands", 0, -0.42, 0.65);
   // ponteiro de horas/minutos/segundos como fileiras de glifos (angulos finais)
   window.__ponteiros = ponteiros;
-  const total = pecas.reduce((soma, p) => soma + p.glifos.length, 0) + 90;
-  window.__glifosTotal = total;
   // Faiscas douradas caindo
   const faiscas = Array.from({ length: leve ? 55 : 90 }, () => ({
     x: Math.random(), y: Math.random(), v: 0.02 + Math.random() * 0.07,
     tam: 6 + Math.random() * 7, ch: (Math.random() * CHARS.length) | 0, fase: Math.random() * 6.28 }));
 
-  const ETAPAS = [
-    { id:"cut",    estado:"cutting gears",   fn:"cut_gears()",   ate: 0.20 },
-    { id:"mesh",   estado:"meshing teeth",   fn:"mesh_teeth()",  ate: 0.42 },
-    { id:"case",   estado:"turning the case",fn:"turn_case()",   ate: 0.62 },
-    { id:"time",   estado:"setting the time",fn:"set_time()",    ate: 0.80 },
-    { id:"run",    estado:"running",         fn:"run()",         ate: 0.92 },
-    { id:"render", estado:"rendering",       fn:"render()",      ate: 1.01 }
-  ];
-  const DUR = 15000; // 450 frames a 30fps, como o rodape do reel
+  const DUR = 15000; // abertura de 15s, como o reel
   let W = 0, rodando = true, ultimo = 0, inicio = performance.now(), aberturaFeita = false, ocultoEm = 0;
   window.__reiniciarAbertura = function () {
     inicio = performance.now(); aberturaFeita = false;
     document.body.classList.add("intro"); document.body.classList.remove("principal");
   };
-  window.__etapaAtual = ETAPAS[0]; window.__frameAtual = 0; window.__glifosVisiveis = 0;
   function dimensionar() {
     const lado = cv.clientWidth || 340;
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -463,9 +429,6 @@ document.getElementById("btn-briefing").addEventListener("click", briefing);
       dimensionar();
     }
     if (prog > 1) prog = 1; // montado e funcionando, sem desmontar
-    const etapa = ETAPAS.find(e => prog < e.ate) || ETAPAS[5];
-    window.__etapaAtual = etapa;
-    window.__frameAtual = Math.min(450, Math.floor(prog * 450));
     // montagem por peca: engrenagens encaixam, caixa fecha, ponteiros por ultimo
     const montagem = {
       gear1: suave((prog - 0.16) / 0.26), gear2: suave((prog - 0.20) / 0.26),
@@ -530,72 +493,11 @@ document.getElementById("btn-briefing").addEventListener("click", briefing);
       visiveis++;
     }
     ctx.globalAlpha = 1;
-    window.__glifosVisiveis = visiveis;
     requestAnimationFrame(desenhar);
   }
   requestAnimationFrame(desenhar);
 })();
 
-// --- Painel de editor/terminal (1/3 inferior, formato do reel) ---
-(function () {
-  const linhasEl = document.getElementById("term-linhas");
-  const caminhoEl = document.getElementById("term-caminho");
-  const estadoEl = document.getElementById("term-estado");
-  const frameEl = document.getElementById("term-frame");
-  const barraEl = document.getElementById("term-barra");
-  const glifosEl = document.getElementById("term-glifos");
-  const CODIGO = [
-    ["cut",    '<span class="kw">def</span> <span class="fn">cut_gears</span>(blank):'],
-    ["cut",    '    teeth = <span class="num">18</span>'],
-    ["cut",    '    <span class="kw">for</span> gear <span class="kw">in</span> blanks:'],
-    ["cut",    '        gear.cut(teeth, glyph=<span class="str">"#"</span>)'],
-    ["mesh",   '<span class="kw">def</span> <span class="fn">mesh_teeth</span>(gears):'],
-    ["mesh",   '    <span class="kw">for</span> a, b <span class="kw">in</span> pairs(gears):'],
-    ["mesh",   '        a.mesh(b, backlash=<span class="num">0.02</span>)'],
-    ["case",   '<span class="kw">def</span> <span class="fn">turn_case</span>(ring):'],
-    ["case",   '    ring.polish(glyphs=<span class="num">680</span>)'],
-    ["case",   '    <span class="kw">return</span> ring.close()'],
-    ["time",   '<span class="kw">def</span> <span class="fn">set_time</span>(hands):'],
-    ["time",   '    hands.hour.to(<span class="str">"now"</span>)'],
-    ["time",   '    hands.minute.to(<span class="str">"now"</span>)'],
-    ["run",    '<span class="kw">def</span> <span class="fn">run</span>(reactor):'],
-    ["run",    '    <span class="kw">while</span> reactor.alive:'],
-    ["run",    '        reactor.tick()  <span class="cm"># a disposicao, Senhor</span>'],
-    ["render", '<span class="kw">def</span> <span class="fn">render</span>(frame):'],
-    ["render", '    canvas.draw(glyphs, gold=<span class="kw">True</span>)'],
-    ["render", '    <span class="kw">return</span> frame.<span class="num">450</span>']
-  ];
-  linhasEl.innerHTML = CODIGO.map(([id, txt]) =>
-    '<div class="linha" data-etapa="' + id + '">' + txt + '</div>').join("");
-  const linhas = [...linhasEl.children];
-  function atualizar() {
-    if (document.hidden) return;
-    const etapa = window.__etapaAtual || { id: "cut", estado: "cutting gears", fn: "cut_gears()" };
-    // funcao real do app tem prioridade no cabecalho quando falando/briefing
-    const falando = document.body.classList.contains("falando");
-    caminhoEl.textContent = briefingAtivo ? "jarvis/briefing.py > run()"
-      : falando ? "jarvis/voice.py > speak()"
-      : funcaoAtual === "listen" ? "jarvis/voice.py > listen()"
-      : "jarvis/reactor.py > " + etapa.fn;
-    estadoEl.textContent = etapa.estado;
-    let ativa = 0;
-    linhas.forEach((l, i) => {
-      const on = l.dataset.etapa === etapa.id;
-      l.classList.toggle("ativa", on);
-      if (on && ativa === 0) ativa = i;
-    });
-    const alturaLinha = 20;
-    linhasEl.style.transform = "translateY(-" + Math.max(0, (ativa - 2) * alturaLinha) + "px)";
-    const frame = window.__frameAtual || 0;
-    frameEl.textContent = "frame " + String(frame).padStart(3, "0") + "/450";
-    const cheios = Math.round(frame / 450 * 26);
-    barraEl.textContent = "[" + "#".repeat(cheios) + "-".repeat(26 - cheios) + "]";
-    glifosEl.textContent = (window.__glifosVisiveis || 0).toLocaleString("pt-BR") +
-      " / " + (window.__glifosTotal || 0).toLocaleString("pt-BR") + " glyphs";
-  }
-  atualizar();
-  setInterval(atualizar, 300);
-})();
 
 </script>
 </body>
