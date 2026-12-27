@@ -110,6 +110,7 @@
     <button data-cmd="data">Que dia é hoje?</button>
     <button id="btn-modo">Modo: normal</button>
     <button id="btn-noturno">🌙 Modo noturno</button>
+    <button id="btn-palmas" aria-pressed="true">👏 Acordar com duas palmas: LIGADO</button>
     <button id="btn-instalar" hidden>📲 Instalar aplicativo</button>
     <button onclick="testarVoz(0.88,0.96,'voz natural')">Voz 1 · natural</button>
     <button onclick="testarVoz(0.75,0.93,'voz grave')">Voz 2 · grave</button>
@@ -400,6 +401,14 @@ function executarComando(dito) {
   if (/modo stark/.test(t)) return aplicarModo("stark", true);
   if (/modo assistente/.test(t)) return aplicarModo("assistente", true);
   if (/modo normal|modo padrao/.test(t)) return aplicarModo("normal", true);
+  if (/palma/.test(t) && /desativa|desliga|tira|para|sem/.test(t)) {
+    if (window.__palmasDefinir) window.__palmasDefinir(false, true);
+    return;
+  }
+  if (/palma/.test(t)) {
+    if (window.__palmasDefinir) window.__palmasDefinir(true, true);
+    return;
+  }
   if (/para de escutar|desliga a escuta|dorme|silencio|entre em repouso|fique em silencio|repouso/.test(t)) {
     escutaDesejada = false; pararReconhecimento();
     try { localStorage.removeItem("jarvis-mic-ok"); } catch (e) {}
@@ -599,6 +608,7 @@ function ligarModoAberto() {
   permissaoNegada = false;
   ativarWakeLock();
   if (!document.body.classList.contains("intro")) iniciarEscuta(true); // pede/garante o microfone
+  if (typeof iniciarPalmas === "function") iniciarPalmas(true);
 }
 function desligarModoAberto() {
   modoAberto = false;
@@ -607,6 +617,7 @@ function desligarModoAberto() {
   escutaDesejada = false;
   marcarAguardando(false);
   pararReconhecimento();
+  if (typeof pararPalmas === "function") pararPalmas();
   liberarWakeLock();
 }
 btnModoAberto.addEventListener("click", () => {
@@ -634,11 +645,11 @@ async function tentarEscutaAutomatica() {
     } catch (e) {}
   }
   if (modoAberto) ativarWakeLock(); // preferencia salva: tela acesa de novo ao abrir
-  if (jaPermitido) iniciarEscuta(false);
+  if (jaPermitido) { iniciarEscuta(false); if (typeof iniciarPalmas === "function") iniciarPalmas(false); }
   // sem permissao ainda: o botao grande (ou o primeiro toque) pede uma vez
 }
 document.addEventListener("jarvis-abertura-pronta", tentarEscutaAutomatica);
-document.addEventListener("jarvis-abertura-iniciou", () => { pararReconhecimento(); marcarAguardando(false); });
+document.addEventListener("jarvis-abertura-iniciou", () => { pararReconhecimento(); marcarAguardando(false); if (typeof pararPalmas === "function") pararPalmas(); });
 let primeiroToque = true;
 document.addEventListener("pointerdown", () => {
   if (typeof tocarSomAbertura === "function" && document.body.classList.contains("intro")) tocarSomAbertura();
@@ -648,14 +659,166 @@ document.addEventListener("pointerdown", () => {
   try { modoDesligado = localStorage.getItem("jarvis-modo-aberto") === "0"; } catch (e) {}
   if (modoDesligado) return; // senhor desligou o modo: nao reativa sozinho no toque
   if (!document.body.classList.contains("intro") && !recRodando) iniciarEscuta(true);
+  if (!document.body.classList.contains("intro") && typeof iniciarPalmas === "function") iniciarPalmas(true);
 }, { passive: true });
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden) pararReconhecimento();
+  if (document.hidden) { pararReconhecimento(); if (typeof pausarPalmas === "function") pausarPalmas(); }
   else {
     if (modoAberto) ativarWakeLock(); // voltou ao aplicativo: tela acesa de novo
     if (escutaDesejada) agendarReinicio(400);
+    if (typeof retomarPalmas === "function") retomarPalmas();
   }
 });
+
+
+// --- Acordar com duas palmas (WebAudio, sem aplicativo externo) ---
+// Ouve o microfone ja permitido e procura picos curtos e agudos de energia
+// (a assinatura de uma palma), com limiar que se adapta ao ruido do ambiente.
+// Duas palmas em ate ~1s acordam igual ao "oi Jarvis"; uma palma so nao ativa.
+// Pausa enquanto o Jarvis fala, para nao ouvir a propria voz.
+const btnPalmas = document.getElementById("btn-palmas");
+let palmasLigadas = true; // padrao ligado; o senhor desliga no "Mais" se quiser
+try { palmasLigadas = localStorage.getItem("jarvis-palmas") !== "0"; } catch (e) {}
+let palmasCtx = null, palmasAnalisador = null, palmasStream = null, palmasTimer = null;
+let palmasPedindo = false, palmasTentativas = 0, palmasRetryTimer = null;
+let palmasPiso = 18;          // ruido ambiente estimado (0-255), adaptativo
+let palmasAnterior = 0;       // energia aguda da leitura anterior
+let palmasUltimaEm = 0;       // instante da primeira palma da sequencia
+let palmasRefratarioAte = 0;  // espera o som baixar antes de contar outra
+let palmasCooldownAte = 0;    // depois de acordar, ignora palmas por um tempo
+let palmasFalouAte = 0;       // trava anti-eco logo depois da fala do Jarvis
+function atualizarBotaoPalmas() {
+  if (!btnPalmas) return;
+  btnPalmas.setAttribute("aria-pressed", palmasLigadas ? "true" : "false");
+  btnPalmas.textContent = palmasLigadas
+    ? "👏 Acordar com duas palmas: LIGADO"
+    : "👏 Acordar com duas palmas: DESLIGADO";
+}
+function definirPalmas(v, anunciar) {
+  palmasLigadas = !!v;
+  try { localStorage.setItem("jarvis-palmas", palmasLigadas ? "1" : "0"); } catch (e) {}
+  atualizarBotaoPalmas();
+  if (palmasLigadas) iniciarPalmas(true);
+  else pararPalmas();
+  if (anunciar) falar(palmasLigadas
+    ? "Acordar com duas palmas ligado, Senhor. É só bater duas palmas com o aplicativo aberto."
+    : "Acordar com duas palmas desligado, Senhor.");
+}
+window.__palmasDefinir = definirPalmas;
+if (btnPalmas) btnPalmas.addEventListener("click", () => definirPalmas(!palmasLigadas, true));
+atualizarBotaoPalmas();
+
+async function iniciarPalmas(pedidoDoSenhor) {
+  if (!palmasLigadas || palmasStream || palmasPedindo) return;
+  if (document.hidden || document.body.classList.contains("intro")) return;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+  if (permissaoNegada && !pedidoDoSenhor) return;
+  palmasPedindo = true;
+  try {
+    // Stream proprio, ao lado do reconhecimento de voz continuo.
+    // Sem supressao de ruido/ganho automatico: eles apagariam a palma.
+    palmasStream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: false }
+    });
+    try { localStorage.setItem("jarvis-mic-ok", "1"); } catch (e) {}
+    palmasTentativas = 0;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) { pararPalmas(); return; }
+    if (!palmasCtx) palmasCtx = new AC();
+    if (palmasCtx.state === "suspended") { try { await palmasCtx.resume(); } catch (e) {} }
+    const fonte = palmasCtx.createMediaStreamSource(palmasStream);
+    palmasAnalisador = palmasCtx.createAnalyser();
+    palmasAnalisador.fftSize = 1024;
+    palmasAnalisador.smoothingTimeConstant = 0.15;
+    fonte.connect(palmasAnalisador);
+    palmasPiso = 18; palmasAnterior = 0; palmasUltimaEm = 0;
+    clearInterval(palmasTimer);
+    palmasTimer = setInterval(analisarPalmas, 30); // analise economica
+  } catch (e) {
+    palmasStream = null;
+    // Alguns navegadores nao deixam dois usos do microfone ao mesmo tempo:
+    // tenta de novo algumas vezes, sem travar a escuta de voz.
+    if (e && (e.name === "NotAllowedError" || e.name === "SecurityError")) {
+      permissaoNegada = true;
+      try { localStorage.removeItem("jarvis-mic-ok"); } catch (err) {}
+    } else if (palmasLigadas && palmasTentativas < 6) {
+      palmasTentativas++;
+      clearTimeout(palmasRetryTimer);
+      palmasRetryTimer = setTimeout(() => iniciarPalmas(false), 4000);
+    }
+  }
+  palmasPedindo = false;
+}
+function pararPalmas() {
+  clearInterval(palmasTimer); palmasTimer = null;
+  clearTimeout(palmasRetryTimer);
+  palmasTentativas = 0;
+  if (palmasStream) { palmasStream.getTracks().forEach(t => { try { t.stop(); } catch (e) {} }); palmasStream = null; }
+  palmasAnalisador = null;
+  palmasUltimaEm = 0;
+}
+function pausarPalmas() { // aba oculta: para de analisar, sem soltar a preferencia
+  clearInterval(palmasTimer); palmasTimer = null;
+  if (palmasCtx && palmasCtx.state === "running") palmasCtx.suspend().catch(() => {});
+}
+function retomarPalmas() {
+  if (!palmasLigadas || document.hidden || document.body.classList.contains("intro")) return;
+  if (palmasStream && palmasAnalisador) {
+    if (palmasCtx && palmasCtx.state === "suspended") palmasCtx.resume().catch(() => {});
+    if (!palmasTimer) palmasTimer = setInterval(analisarPalmas, 30);
+  } else {
+    iniciarPalmas(false);
+  }
+}
+function acordarPorPalmas() {
+  palmasUltimaEm = 0;
+  palmasCooldownAte = Date.now() + 3000;
+  if (aguardandoComando || document.body.classList.contains("falando")) return;
+  escutaDesejada = true;
+  marcarAguardando(true);
+  iniciarEscuta(false); // garante a escuta do comando seguinte
+  falar(frase("saudacao")); // pausa a escuta e as palmas enquanto fala
+}
+function analisarPalmas() {
+  if (!palmasAnalisador || !palmasCtx) return;
+  const agora = Date.now();
+  // Trava anti-eco: nao detecta enquanto o Jarvis fala (nem logo depois)
+  if (document.body.classList.contains("falando") || pausadaPorFala || briefingAtivo) {
+    palmasFalouAte = agora + 450;
+    palmasUltimaEm = 0;
+    return;
+  }
+  if (agora < palmasFalouAte || agora < palmasCooldownAte) return;
+  const bins = new Uint8Array(palmasAnalisador.frequencyBinCount);
+  palmasAnalisador.getByteFrequencyData(bins);
+  const hzPorBin = palmasCtx.sampleRate / palmasAnalisador.fftSize;
+  const media = (de, ate) => {
+    const a = Math.max(1, Math.floor(de / hzPorBin));
+    const b = Math.min(bins.length - 1, Math.ceil(ate / hzPorBin));
+    let soma = 0;
+    for (let i = a; i <= b; i++) soma += bins[i];
+    return soma / Math.max(1, b - a + 1);
+  };
+  const agudo = media(1800, 9000);  // palma estala nas frequencias altas
+  const grave = media(100, 800);    // voz concentra energia aqui
+  const limiar = Math.max(palmasPiso * 2.3, palmasPiso + 30, 58);
+  const subidaBrusca = agudo > palmasAnterior * 1.7 || palmasAnterior < limiar * 0.7;
+  // Palma: pico agudo, brusco e de banda larga (nao so voz)
+  const ehPalma = agudo > limiar && subidaBrusca && agudo > grave * 0.8;
+  if (ehPalma && agora >= palmasRefratarioAte) {
+    palmasRefratarioAte = agora + 200; // uma palma nao conta duas vezes
+    if (palmasUltimaEm && agora - palmasUltimaEm >= 220 && agora - palmasUltimaEm <= 1100) {
+      acordarPorPalmas(); // segunda palma dentro da janela: acorda
+    } else {
+      palmasUltimaEm = agora; // primeira palma: espera a segunda
+    }
+  } else if (!ehPalma) {
+    // Ambiente calmo: o piso acompanha o ruido devagar (limiar adaptativo)
+    if (agudo < limiar) palmasPiso = palmasPiso * 0.96 + agudo * 0.04;
+    if (palmasUltimaEm && agora - palmasUltimaEm > 1100) palmasUltimaEm = 0; // palma sozinha expira
+  }
+  palmasAnterior = agudo;
+}
 
 const btnMais = document.getElementById("btn-mais");
 btnMais.addEventListener("click", () => {
@@ -669,6 +832,7 @@ document.getElementById("btn-falar").addEventListener("click", () => {
   permissaoNegada = false;
   marcarAguardando(true);
   iniciarEscuta(true);
+  iniciarPalmas(true);
   falar(frase("saudacao"));
 });
 
