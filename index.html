@@ -131,7 +131,7 @@ try {
   if (salvo.volume != null) ajusteVoz.volume = salvo.volume;
   if (salvo.rate != null && salvo.pitch == null) ajusteVoz.rate = salvo.rate;
 } catch (e) {}
-function salvarAjusteVoz() { salvarAjusteVoz(); }
+function salvarAjusteVoz() { try { localStorage.setItem("jarvis-voz", JSON.stringify(ajusteVoz)); } catch (e) {} }
 let audioAtual = null, falaSeq = 0;
 function pararFalaAtual() {
   falaSeq++;
@@ -148,9 +148,9 @@ function tocarTrechos(trechos, texto, mudoSeBloqueado) {
     pararFalaAtual();
     const minha = falaSeq;
     document.body.classList.add("falando");
-    let i = 0, terminou = false;
+    let i = 0, terminou = false, tocouAlgum = false, vigia = null;
     const fim = () => {
-      if (terminou) return; terminou = true;
+      if (terminou) return; terminou = true; clearTimeout(vigia);
       if (minha === falaSeq) {
         document.body.classList.remove("falando");
         if (!briefingAtivo) setFuncao("idle");
@@ -164,9 +164,20 @@ function tocarTrechos(trechos, texto, mudoSeBloqueado) {
       audioAtual.volume = ajusteVoz.volume == null ? 1 : ajusteVoz.volume;
       audioAtual.playbackRate = ajusteVoz.rate || 1;
       i++;
-      audioAtual.onended = proximo;
-      audioAtual.onerror = proximo;
+      const durMs = trechos[i - 1][1] || 3000;
+      clearTimeout(vigia);
+      vigia = setTimeout(() => { // audio travado/mudo: nao fica em silencio
+        if (minha !== falaSeq || terminou) return;
+        if (!tocouAlgum && !mudoSeBloqueado) falarTTS(texto).then(fim); else proximo();
+      }, durMs + 3500);
+      audioAtual.onplaying = () => { tocouAlgum = true; };
+      audioAtual.onended = () => { clearTimeout(vigia); proximo(); };
+      audioAtual.onerror = () => { // gravacao falhou: cai para a voz do aparelho
+        clearTimeout(vigia);
+        if (!tocouAlgum && !mudoSeBloqueado) falarTTS(texto).then(fim); else proximo();
+      };
       audioAtual.play().catch(() => {
+        clearTimeout(vigia);
         if (mudoSeBloqueado) return fim();
         falarTTS(texto).then(fim);
       });
@@ -196,6 +207,7 @@ function falarTTS(texto) { // reserva: voz natural do aparelho, sem forcar grave
       resolve();
     };
     speechSynthesis.speak(u);
+    setTimeout(() => { if (document.body.classList.contains("falando")) u.onend(); }, Math.max(4000, texto.length * 180)); // Chrome as vezes nao dispara onend
   });
 }
 // Fala texto: se houver gravacao exata da frase, usa a voz do Jarvis
@@ -594,10 +606,10 @@ function agendarReinicio(ms) {
   reinicioTimer = setTimeout(() => iniciarEscuta(false), ms || 700);
 }
 function iniciarEscuta(pedidoDoSenhor) {
+  escutaDesejada = true; // intencao registrada mesmo durante a abertura/fala
   if (!RecVoz || recRodando || pausadaPorFala || briefingAtivo) return;
   if (document.hidden || document.body.classList.contains("intro")) return;
   if (permissaoNegada && !pedidoDoSenhor) return;
-  escutaDesejada = true;
   if (!rec) {
     rec = new RecVoz();
     rec.lang = "pt-BR";
@@ -641,6 +653,12 @@ function iniciarEscuta(pedidoDoSenhor) {
     rec.onerror = e => {
       recRodando = false;
       document.body.classList.remove("ouvindo");
+      if ((e.error === "not-allowed" || e.error === "service-not-allowed" || e.error === "audio-capture") && window.__palmasSegurandoMic && window.__palmasSegurandoMic()) {
+        // Palmas segurando o microfone e bloqueando a voz: voz tem prioridade
+        if (window.__palmasPausarTemp) window.__palmasPausarTemp(60000);
+        if (escutaDesejada && !pausadaPorFala) agendarReinicio(600);
+        return;
+      }
       if (e.error === "not-allowed" || e.error === "service-not-allowed") {
         permissaoNegada = true; escutaDesejada = false;
         try { localStorage.removeItem("jarvis-mic-ok"); } catch (err) {}
@@ -656,6 +674,11 @@ function iniciarEscuta(pedidoDoSenhor) {
   }
   try { rec.start(); } catch (e) { /* ja iniciando */ }
 }
+// Vigia: se a escuta deveria estar ligada e caiu, religa sozinha
+setInterval(() => {
+  if (escutaDesejada && !recRodando && !pausadaPorFala && !briefingAtivo && !permissaoNegada
+      && !document.hidden && !document.body.classList.contains("intro")) iniciarEscuta(false);
+}, 5000);
 // Enquanto o Jarvis fala, a escuta pausa para nao ouvir a propria voz
 window.__escutaPausar = function () {
   if (!escutaDesejada && !recRodando) return;
@@ -739,21 +762,21 @@ async function tentarEscutaAutomatica() {
     } catch (e) {}
   }
   if (modoAberto) ativarWakeLock(); // preferencia salva: tela acesa de novo ao abrir
-  if (jaPermitido) { iniciarEscuta(false); if (typeof iniciarPalmas === "function") iniciarPalmas(false); }
-  // sem permissao ainda: o botao grande (ou o primeiro toque) pede uma vez
+  permissaoNegada = false;
+  iniciarEscuta(true); // tenta sempre: se ja foi permitido, responde sem toque
+  if (typeof iniciarPalmas === "function") setTimeout(() => iniciarPalmas(false), 2500); // palmas depois da voz
 }
 document.addEventListener("jarvis-abertura-pronta", tentarEscutaAutomatica);
 document.addEventListener("jarvis-abertura-iniciou", () => { pararReconhecimento(); marcarAguardando(false); if (typeof pararPalmas === "function") pararPalmas(); });
-let primeiroToque = true;
 document.addEventListener("pointerdown", () => {
   if (typeof tocarSomAbertura === "function" && document.body.classList.contains("intro")) tocarSomAbertura();
-  if (!primeiroToque) return;
-  primeiroToque = false;
+  if (document.body.classList.contains("intro")) return; // toque na abertura nao gasta a vez
   let modoDesligado = false;
   try { modoDesligado = localStorage.getItem("jarvis-modo-aberto") === "0"; } catch (e) {}
   if (modoDesligado) return; // senhor desligou o modo: nao reativa sozinho no toque
-  if (!document.body.classList.contains("intro") && !recRodando) iniciarEscuta(true);
-  if (!document.body.classList.contains("intro") && typeof iniciarPalmas === "function") iniciarPalmas(true);
+  permissaoNegada = false;
+  if (!recRodando) iniciarEscuta(true);
+  if (typeof iniciarPalmas === "function") setTimeout(() => iniciarPalmas(true), 1500);
 }, { passive: true });
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) { pararReconhecimento(); if (typeof pausarPalmas === "function") pausarPalmas(); }
@@ -799,11 +822,15 @@ function definirPalmas(v, anunciar) {
     : "Acordar com duas palmas desligado, Senhor.");
 }
 window.__palmasDefinir = definirPalmas;
+window.__palmasSegurandoMic = () => !!palmasStream;
+let palmasPausadaAte = 0;
+window.__palmasPausarTemp = ms => { palmasPausadaAte = Date.now() + (ms || 60000); pararPalmas(); };
 if (btnPalmas) btnPalmas.addEventListener("click", () => definirPalmas(!palmasLigadas, true));
 atualizarBotaoPalmas();
 
 async function iniciarPalmas(pedidoDoSenhor) {
   if (!palmasLigadas || palmasStream || palmasPedindo) return;
+  if (typeof palmasPausadaAte !== "undefined" && Date.now() < palmasPausadaAte) return;
   if (document.hidden || document.body.classList.contains("intro")) return;
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
   if (permissaoNegada && !pedidoDoSenhor) return;
@@ -1169,6 +1196,15 @@ document.getElementById("btn-briefing").addEventListener("click", () => briefing
     requestAnimationFrame(desenhar);
   }
   requestAnimationFrame(desenhar);
+  setTimeout(() => { // rede de seguranca: abertura sempre termina e libera a tela
+    if (!aberturaFeita) {
+      aberturaFeita = true;
+      document.body.classList.remove("intro");
+      document.body.classList.add("principal");
+      dimensionar();
+      document.dispatchEvent(new Event("jarvis-abertura-pronta"));
+    }
+  }, DUR + 2500);
 })();
 
 // --- Replica do reel: objeto dourado de glifos, vista explodida, etapas ---
