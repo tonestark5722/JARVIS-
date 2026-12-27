@@ -85,6 +85,25 @@
   body.noturno > * { filter:brightness(.55) saturate(.75); }
   body.noturno #reator-glifos { filter:brightness(.6); }
 </style>
+<script>
+// Rede de seguranca independente: se o script principal travar/falhar,
+// a tela principal libera mesmo assim e os botoes aparecem.
+window.__jarvisSeguranca = setTimeout(function () {
+  if (document.body && document.body.classList.contains("intro")) {
+    document.body.classList.remove("intro");
+    document.body.classList.add("principal");
+    try { document.dispatchEvent(new Event("jarvis-abertura-pronta")); } catch (e) {}
+  }
+}, 20000);
+window.addEventListener("error", function () {
+  setTimeout(function () {
+    if (document.body && document.body.classList.contains("intro")) {
+      document.body.classList.remove("intro");
+      document.body.classList.add("principal");
+    }
+  }, 3000);
+});
+</script>
 </head>
 <body class="intro">
   <canvas id="particulas"></canvas>
