@@ -84,6 +84,24 @@
   body.noturno { background:#000; }
   body.noturno > * { filter:brightness(.55) saturate(.75); }
   body.noturno #reator-glifos { filter:brightness(.6); }
+  /* v25: marcador discreto para confirmar a versao no aparelho */
+  #versao { position:fixed; top:8px; right:10px; z-index:20; font-size:12px; font-weight:700;
+    letter-spacing:.08em; color:#ffd97a; background:rgba(5,25,43,.72); border:1px solid rgba(255,200,90,.55);
+    border-radius:999px; padding:2px 8px; pointer-events:none; }
+  /* v25: reator de reserva em SVG/CSS, sempre visivel atras do canvas de glifos.
+     Se o canvas falhar, o centro nunca fica vazio. */
+  #reator-reserva { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
+    width:min(82vw,46dvh,520px); aspect-ratio:1; opacity:.5; pointer-events:none; z-index:0;
+    filter:drop-shadow(0 0 18px rgba(255,190,70,.45)) drop-shadow(0 0 12px rgba(0,217,255,.35)); }
+  body.principal #reator-reserva { opacity:.95; width:min(80vw,44dvh,500px); }
+  body.reserva-forte #reator-reserva { opacity:1; }
+  #reator-glifos { position:relative; z-index:1; }
+  #reator-reserva .gira-lento { transform-origin:100px 100px; animation:gira 40s linear infinite; }
+  #reator-reserva .gira-reverso { transform-origin:100px 100px; animation:gira-rev 26s linear infinite; }
+  #reator-reserva .pulsa { transform-origin:100px 100px; animation:pulso-reserva 2.4s ease-in-out infinite; }
+  @keyframes gira { to { transform:rotate(360deg); } }
+  @keyframes gira-rev { to { transform:rotate(-360deg); } }
+  @keyframes pulso-reserva { 0%,100% { transform:scale(1); opacity:.85; } 50% { transform:scale(1.04); opacity:1; } }
 </style>
 <script>
 // Rede de seguranca independente: se o script principal travar/falhar,
@@ -108,7 +126,24 @@ window.addEventListener("error", function () {
 <body class="intro">
   <canvas id="particulas"></canvas>
   <h1>J.A.R.V.I.S.</h1>
-  <div class="reator"><canvas id="reator-glifos" aria-label="Reator do Jarvis feito de caracteres luminosos"></canvas></div>
+  <div id="versao" aria-label="Versão do aplicativo">v25</div>
+  <div class="reator">
+    <svg id="reator-reserva" viewBox="0 0 200 200" aria-hidden="true">
+      <circle cx="100" cy="100" r="94" fill="none" stroke="#f59e0b" stroke-width="3" stroke-dasharray="10 6" class="gira-lento"/>
+      <circle cx="100" cy="100" r="82" fill="none" stroke="#ffd97a" stroke-width="2"/>
+      <circle cx="100" cy="100" r="68" fill="none" stroke="#00d9ff" stroke-width="2" stroke-dasharray="4 7" class="gira-reverso"/>
+      <circle cx="100" cy="100" r="52" fill="none" stroke="#fbbf24" stroke-width="5" stroke-dasharray="18 10" class="gira-lento"/>
+      <g stroke="#fff7d6" stroke-width="3" stroke-linecap="round">
+        <line x1="100" y1="18" x2="100" y2="30"/><line x1="100" y1="170" x2="100" y2="182"/>
+        <line x1="18" y1="100" x2="30" y2="100"/><line x1="170" y1="100" x2="182" y2="100"/>
+      </g>
+      <g id="reserva-hora" stroke="#ffd97a" stroke-width="6" stroke-linecap="round"><line x1="100" y1="100" x2="100" y2="58"/></g>
+      <g id="reserva-minuto" stroke="#fff7d6" stroke-width="4" stroke-linecap="round"><line x1="100" y1="100" x2="100" y2="34"/></g>
+      <g id="reserva-segundo" stroke="#00d9ff" stroke-width="2" stroke-linecap="round"><line x1="100" y1="112" x2="100" y2="28"/></g>
+      <circle cx="100" cy="100" r="17" fill="#fde68a" class="pulsa"/>
+      <circle cx="100" cy="100" r="8" fill="#fff7d6"/>
+    </svg>
+    <canvas id="reator-glifos" aria-label="Reator do Jarvis feito de caracteres luminosos"></canvas></div>
   <div id="cartao"><h2 id="cartao-titulo"></h2><p id="cartao-texto"></p></div>
   <div id="widgets" aria-label="Painel de informações">
     <div class="widget"><div class="rotulo">Hora</div><div class="valor" id="w-hora">--:--</div><div class="detalhe" id="w-data">—</div></div>
@@ -136,6 +171,69 @@ window.addEventListener("error", function () {
   </div>
 
 
+<script>
+// v25 independente do script principal: atualizacao forcada, clima e reserva.
+(function () {
+  if ("serviceWorker" in navigator) {
+    var tinha = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener("controllerchange", function () {
+      try {
+        if (tinha && !sessionStorage.getItem("jarvis-v25-recarregou")) {
+          sessionStorage.setItem("jarvis-v25-recarregou", "1");
+          location.reload();
+        }
+      } catch (e) {}
+    });
+    navigator.serviceWorker.register("sw.js?v=25", { updateViaCache: "none" })
+      .then(function (reg) { return reg.update(); }).catch(function () {});
+  }
+  function ponteiros() {
+    var d = new Date(), seg = d.getSeconds(), min = d.getMinutes() + seg / 60;
+    var hor = (d.getHours() % 12) + min / 60;
+    var h = document.getElementById("reserva-hora"), m = document.getElementById("reserva-minuto"), sg = document.getElementById("reserva-segundo");
+    if (h) h.setAttribute("transform", "rotate(" + (hor * 30) + " 100 100)");
+    if (m) m.setAttribute("transform", "rotate(" + (min * 6) + " 100 100)");
+    if (sg) sg.setAttribute("transform", "rotate(" + (seg * 6) + " 100 100)");
+  }
+  ponteiros(); setInterval(ponteiros, 1000);
+  var climaOk = false;
+  function climaV25() {
+    var el = document.getElementById("w-clima");
+    if (!el) return;
+    var urls = [
+      "https://api.open-meteo.com/v1/forecast?latitude=-7.19&longitude=-48.21&current=temperature_2m&timezone=America%2FSao_Paulo",
+      "https://api.open-meteo.com/v1/forecast?latitude=-7.19&longitude=-48.21&current_weather=true&timezone=America%2FSao_Paulo"
+    ];
+    var i = 0;
+    (function tentar() {
+      fetch(urls[i], { cache: "no-store" }).then(function (r) {
+        if (!r.ok) throw new Error("http " + r.status);
+        return r.json();
+      }).then(function (d) {
+        var t = d && d.current && d.current.temperature_2m;
+        if (t == null && d && d.current_weather) t = d.current_weather.temperature;
+        if (t == null) throw new Error("sem temperatura");
+        el.textContent = Math.round(t) + "°C";
+        climaOk = true;
+      }).catch(function () {
+        i++;
+        if (i < urls.length) tentar();
+      });
+    })();
+  }
+  climaV25();
+  var repeticoes = 0;
+  var timerClima = setInterval(function () {
+    repeticoes++;
+    if (climaOk || repeticoes > 12) { clearInterval(timerClima); setInterval(climaV25, 30 * 60 * 1000); return; }
+    climaV25();
+  }, 10000);
+  document.addEventListener("jarvis-abertura-pronta", climaV25);
+  setTimeout(function () {
+    if (!window.__relogioOk) document.body.classList.add("reserva-forte");
+  }, 5000);
+})();
+</script>
 <script>
 const falaEl = document.getElementById("fala");
 let funcaoAtual = "idle"; let briefingAtivo = false;
@@ -388,11 +486,20 @@ async function ligarWidgetBateria() {
 ligarWidgetBateria();
 async function atualizarWidgetClima() {
   const el = document.getElementById("w-clima");
-  try {
-    const r = await fetch("https://api.open-meteo.com/v1/forecast?latitude=-7.19&longitude=-48.21&current=temperature_2m&timezone=America%2FSao_Paulo");
-    const d = await r.json();
-    if (el) el.textContent = Math.round(d.current.temperature_2m) + "°C";
-  } catch (e) { if (el) el.textContent = "—"; }
+  const urls = [
+    "https://api.open-meteo.com/v1/forecast?latitude=-7.19&longitude=-48.21&current=temperature_2m&timezone=America%2FSao_Paulo",
+    "https://api.open-meteo.com/v1/forecast?latitude=-7.19&longitude=-48.21&current_weather=true&timezone=America%2FSao_Paulo"
+  ];
+  for (const url of urls) {
+    try {
+      const r = await fetch(url, { cache: "no-store" });
+      if (!r.ok) continue;
+      const d = await r.json();
+      const t = d && d.current && d.current.temperature_2m != null ? d.current.temperature_2m
+        : d && d.current_weather ? d.current_weather.temperature : null;
+      if (t != null && el) { el.textContent = Math.round(t) + "°C"; return; }
+    } catch (e) { /* tenta a proxima fonte; nao apaga valor bom */ }
+  }
 }
 document.addEventListener("jarvis-abertura-pronta", atualizarWidgetClima);
 atualizarWidgetClima();
@@ -980,18 +1087,7 @@ document.getElementById("btn-falar").addEventListener("click", () => {
 
 if ("speechSynthesis" in window) speechSynthesis.getVoices();
 
-if ("serviceWorker" in navigator) {
-  const tinhaControlador = !!navigator.serviceWorker.controller;
-  let recarregou = false;
-  navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (!tinhaControlador || recarregou) return;
-    recarregou = true;
-    location.reload();
-  });
-  navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
-    .then(reg => reg.update())
-    .catch(() => {});
-}
+// Service worker registrado no script independente v25 (sw.js?v=25).
 
 let conviteInstalacao = null;
 const btnInstalar = document.getElementById("btn-instalar");
@@ -1167,6 +1263,8 @@ async function briefing(completo) {
 document.getElementById("btn-briefing").addEventListener("click", () => briefing(false));
 
 
+</script>
+<script>
 // --- Orbe de partículas (design dos templates) ---
 (function () {
   const cv = document.getElementById("particulas");
@@ -1219,10 +1317,42 @@ document.getElementById("btn-briefing").addEventListener("click", () => briefing
   requestAnimationFrame(desenhar);
 })();
 
+</script>
+<script>
 // --- Replica do reel: objeto dourado de glifos, vista explodida, etapas ---
 (function () {
   const cv = document.getElementById("reator-glifos");
   const ctx = cv.getContext("2d");
+  function desenharReservaCanvas() {
+    // Se os glifos falharem, desenha aneis/ponteiros simples: centro nunca vazio.
+    try {
+      if (!W) dimensionar();
+      const c = W / 2, agoraD = new Date();
+      ctx.clearRect(0, 0, W, W);
+      const anel = (r, cor, largura, traco) => {
+        ctx.beginPath(); ctx.arc(c, c, r, 0, Math.PI * 2);
+        ctx.strokeStyle = cor; ctx.lineWidth = largura;
+        ctx.setLineDash(traco || []); ctx.stroke(); ctx.setLineDash([]);
+      };
+      anel(W * 0.46, "#f59e0b", Math.max(3, W * 0.012), [W * 0.04, W * 0.025]);
+      anel(W * 0.40, "#ffd97a", Math.max(2, W * 0.008));
+      anel(W * 0.32, "#00d9ff", Math.max(2, W * 0.008), [W * 0.015, W * 0.03]);
+      anel(W * 0.24, "#fbbf24", Math.max(4, W * 0.02), [W * 0.07, W * 0.04]);
+      const mao = (ang, comp, cor, largura) => {
+        ctx.beginPath(); ctx.moveTo(c, c);
+        ctx.lineTo(c + Math.cos(ang) * comp, c + Math.sin(ang) * comp);
+        ctx.strokeStyle = cor; ctx.lineWidth = largura; ctx.lineCap = "round"; ctx.stroke();
+      };
+      const seg = agoraD.getSeconds(), min = agoraD.getMinutes() + seg / 60;
+      const hor = (agoraD.getHours() % 12) + min / 60;
+      mao(hor / 12 * Math.PI * 2 - Math.PI / 2, W * 0.20, "#ffd97a", Math.max(5, W * 0.02));
+      mao(min / 60 * Math.PI * 2 - Math.PI / 2, W * 0.32, "#fff7d6", Math.max(4, W * 0.014));
+      mao(seg / 60 * Math.PI * 2 - Math.PI / 2, W * 0.38, "#00d9ff", Math.max(2, W * 0.007));
+      ctx.beginPath(); ctx.arc(c, c, W * 0.07, 0, Math.PI * 2);
+      ctx.fillStyle = "#fde68a"; ctx.fill();
+      window.__relogioOk = true;
+    } catch (e) { document.body.classList.add("reserva-forte"); }
+  }
   const CHARS = "01+*#<>/\\|=JARVISXYZ:.";
   const CORES = ["#fbbf24", "#f59e0b", "#fde68a", "#fff7d6", "#b45309"];
   const sprites = CORES.map(cor => [...CHARS].map(ch => {
@@ -1380,9 +1510,12 @@ document.getElementById("btn-briefing").addEventListener("click", () => briefing
       visiveis++;
     }
     ctx.globalAlpha = 1;
+    if (visiveis > 0) window.__relogioOk = true;
     requestAnimationFrame(desenhar);
   }
-  requestAnimationFrame(desenhar);
+  try { requestAnimationFrame(desenhar); } catch (e) { desenharReservaCanvas(); }
+  setTimeout(() => { if (!window.__relogioOk) desenharReservaCanvas(); }, 4000);
+  setInterval(() => { if (!window.__relogioOk && !document.hidden) desenharReservaCanvas(); }, 3000);
   setTimeout(() => { // rede de seguranca da abertura (dentro do relogio)
     if (!aberturaFeita) {
       aberturaFeita = true;
