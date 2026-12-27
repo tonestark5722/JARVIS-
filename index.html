@@ -70,7 +70,7 @@
   .widget { background:rgba(5,25,43,.72); border:1px solid rgba(0,217,255,.28); border-radius:14px;
     padding:7px 6px 6px; backdrop-filter:blur(10px); box-shadow:0 0 14px rgba(0,217,255,.08), inset 0 0 12px rgba(0,217,255,.03); min-width:0; }
   .widget .rotulo { font-size:11px; letter-spacing:.18em; text-transform:uppercase; color:#58eaff; font-weight:600; }
-  .widget .valor { font-family:Orbitron, Rajdhani, sans-serif; font-size:16px; color:#fff7d6; line-height:1.25; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .widget .valor { font-family:Orbitron, Rajdhani, sans-serif; font-size:15px; color:#fff7d6; line-height:1.25; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .widget .detalhe { font-size:12.5px; color:#9fc6d8; line-height:1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   /* Modos */
   body.modo-stark { background: radial-gradient(ellipse at 50% 36%, #0d3a5c 0%, #04101f 55%, #01040a 100%); }
@@ -395,6 +395,8 @@ async function atualizarWidgetClima() {
   } catch (e) { if (el) el.textContent = "—"; }
 }
 document.addEventListener("jarvis-abertura-pronta", atualizarWidgetClima);
+atualizarWidgetClima();
+setTimeout(atualizarWidgetClima, 8000);
 setInterval(atualizarWidgetClima, 30 * 60 * 1000);
 async function falarBateria() {
   if (!bateriaAtual && navigator.getBattery) { try { bateriaAtual = await navigator.getBattery(); } catch (e) {} }
@@ -1215,15 +1217,6 @@ document.getElementById("btn-briefing").addEventListener("click", () => briefing
     requestAnimationFrame(desenhar);
   }
   requestAnimationFrame(desenhar);
-  setTimeout(() => { // rede de seguranca: abertura sempre termina e libera a tela
-    if (!aberturaFeita) {
-      aberturaFeita = true;
-      document.body.classList.remove("intro");
-      document.body.classList.add("principal");
-      dimensionar();
-      document.dispatchEvent(new Event("jarvis-abertura-pronta"));
-    }
-  }, DUR + 2500);
 })();
 
 // --- Replica do reel: objeto dourado de glifos, vista explodida, etapas ---
@@ -1291,7 +1284,7 @@ document.getElementById("btn-briefing").addEventListener("click", () => briefing
     document.body.classList.add("intro"); document.body.classList.remove("principal");
   };
   function dimensionar() {
-    const lado = cv.clientWidth || 340;
+    const lado = cv.clientWidth || Math.min(innerWidth * 0.94, innerHeight * 0.5) || 340;
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     W = Math.round(lado * dpr); cv.width = W; cv.height = W;
   }
@@ -1390,6 +1383,16 @@ document.getElementById("btn-briefing").addEventListener("click", () => briefing
     requestAnimationFrame(desenhar);
   }
   requestAnimationFrame(desenhar);
+  setTimeout(() => { // rede de seguranca da abertura (dentro do relogio)
+    if (!aberturaFeita) {
+      aberturaFeita = true;
+      document.body.classList.remove("intro");
+      document.body.classList.add("principal");
+      dimensionar();
+      document.dispatchEvent(new Event("jarvis-abertura-pronta"));
+    }
+  }, DUR + 2500);
+  setInterval(() => { if (!document.hidden && (!W || cv.width < 50)) dimensionar(); }, 2000);
 })();
 
 
